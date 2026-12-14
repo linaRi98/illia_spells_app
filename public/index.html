@@ -3,7 +3,6 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <!-- [ИЗМЕНЕНИЕ: Название сайта изменено на "Диана богиня знаний"] -->
     <title>Диана богиня знаний • Гримуар</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -31,7 +30,6 @@
         h1, h2, h3, h4, .font-cinzel { font-family: 'Cinzel', serif; }
         .gold-glow { text-shadow: 0 0 10px rgba(212, 175, 55, 0.4); }
         .purple-glow { text-shadow: 0 0 10px rgba(168, 85, 247, 0.5); }
-        /* [ИЗМЕНЕНИЕ: анимация свечения и переливания для материальной стоимости] */
         .cost-glow { animation: pulseGlow 2s infinite; }
         @keyframes pulseGlow {
             0%, 100% { box-shadow: 0 0 5px rgba(212, 175, 55, 0.4); border-color: rgba(212, 175, 55, 0.8); }
@@ -72,21 +70,17 @@
             </div>
             
             <div class="flex flex-wrap items-center gap-3">
-                <!-- [ИЗМЕНЕНИЕ: переключатель персонажей доступен только админу (пароль 42)] -->
                 <div id="charSwitcherContainer" class="bg-zinc-950 border border-zinc-800 rounded-lg p-1 hidden items-center gap-1">
                     <button onclick="switchChar('illia')" id="charBtnIllia" class="px-3 py-1.5 rounded-md text-xs font-cinzel font-bold transition">Жрец Иллия</button>
                     <button onclick="switchChar('sorcerer')" id="charBtnSorcerer" class="px-3 py-1.5 rounded-md text-xs font-cinzel font-bold transition">Чародей Идалин</button>
                 </div>
 
-                <!-- [ИЗМЕНЕНИЕ: кнопка компонентов теперь есть и у чародея Идалин] -->
                 <button onclick="openMaterialsModal()" class="bg-zinc-800 hover:bg-zinc-700 text-amber-300 border border-amber-500/40 font-cinzel font-bold px-3 py-2 rounded-lg shadow transition flex items-center gap-1.5 text-xs">
                     <span>💎</span> Компоненты (<span id="goldMaterialsCount">0</span>)
                 </button>
-                <!-- [ИЗМЕНЕНИЕ: кнопка Рюкзак для каждого персонажа] -->
                 <button id="backpackBtn" onclick="openBackpackModal()" class="bg-zinc-800 hover:bg-zinc-700 text-amber-300 border border-amber-500/40 font-cinzel font-bold px-3 py-2 rounded-lg shadow transition flex items-center gap-1.5 text-xs">
                     <span>🎒</span> Рюкзак
                 </button>
-                <!-- [ИЗМЕНЕНИЕ: памятка Метамагии только для чародея Идалин] -->
                 <button id="metamagicBtn" onclick="openMetamagicModal()" class="hidden bg-purple-950/60 hover:bg-purple-900 text-purple-300 border border-purple-600/50 font-cinzel font-bold px-3.5 py-2 rounded-lg shadow transition flex items-center gap-1.5 text-xs">
                     <span>🔮</span> Метамагия
                 </button>
@@ -246,7 +240,6 @@
         </div>
     </div>
 
-    <!-- [ИЗМЕНЕНИЕ: модальное окно Рюкзака с вкладками "В рюкзаке" и "Запланировано купить"] -->
     <div id="backpackModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
         <div class="bg-zinc-900 border border-zinc-700 rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 md:p-8 shadow-2xl relative">
             <button onclick="closeBackpackModal()" class="absolute top-4 right-4 text-zinc-400 hover:text-white text-2xl font-bold bg-zinc-800 hover:bg-zinc-700 w-9 h-9 rounded-full flex items-center justify-center transition">✕</button>
@@ -296,7 +289,6 @@
         </div>
     </div>
 
-    <!-- [ИЗМЕНЕНИЕ: точный текст памятки по Метамагии для чародея Идалин] -->
     <div id="metamagicModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
         <div class="bg-zinc-900 border border-purple-600/50 rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 md:p-8 shadow-2xl relative">
             <button onclick="closeMetamagicModal()" class="absolute top-4 right-4 text-zinc-400 hover:text-white text-2xl font-bold bg-zinc-800 hover:bg-zinc-700 w-9 h-9 rounded-full flex items-center justify-center transition">✕</button>
@@ -360,6 +352,7 @@
         <div class="bg-zinc-900 border border-zinc-700 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 md:p-8 shadow-2xl relative">
             <button onclick="closeAddModal()" class="absolute top-4 right-4 text-zinc-400 hover:text-white text-2xl font-bold bg-zinc-800 hover:bg-zinc-700 w-9 h-9 rounded-full flex items-center justify-center transition">✕</button>
             <h2 id="addModalTitle" class="text-2xl font-bold text-amber-400 font-cinzel mb-6">Новое заклинание</h2>
+            
             <form id="addSpellForm" onsubmit="saveSpellData(event)" class="space-y-4 text-base">
                 <input type="hidden" id="editIndex" value="">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -432,13 +425,12 @@
         let currentMatTab = 'bought';
         let currentBackpackTab = 'backpack';
         let userRole = 'guest';
-        let allowedChar = null; // [ИЗМЕНЕНИЕ: ограничение персонажа по паролю (утяпроклята / халидпроклят)]
+        let allowedChar = null;
         let adminPassword = '';
 
         function handleLogin(event) {
             event.preventDefault();
             const pass = document.getElementById('passwordInput').value.trim();
-            // [ИЗМЕНЕНИЕ: проверка паролей утяпроклята, халидпроклят, 42]
             if (pass === 'утяпроклята') {
                 userRole = 'guest';
                 activeChar = 'illia';
@@ -466,7 +458,6 @@
             document.getElementById('userRoleBadge').textContent = userRole === 'admin' ? 'Администратор' : 'Гость';
             document.getElementById('charTitleBadge').textContent = activeChar === 'illia' ? 'Жрец Иллия' : 'Чародей Идалин';
             
-            // [ИЗМЕНЕНИЕ: динамическая смена цветовой темы (Золотая для Жреца, Фиолетовая для Чародея)]
             const bodyRoot = document.getElementById('bodyRoot');
             const siteTitle = document.getElementById('siteTitle');
             if (activeChar === 'sorcerer') {
@@ -487,12 +478,14 @@
                 document.getElementById('addInventoryBtn').classList.add('hidden');
             }
 
-            if (activeChar === 'sorcerer') {
-                document.getElementById('metamagicBtn').classList.remove('hidden');
-                document.getElementById('materialsBtn').classList.remove('hidden');
-            } else {
-                document.getElementById('metamagicBtn').classList.add('hidden');
-                document.getElementById('materialsBtn').classList.remove('hidden');
+            // [ИЗМЕНЕНИЕ: исправлено обращение к кнопкам без ошибок отсутствующих ID]
+            const metamagicBtn = document.getElementById('metamagicBtn');
+            if (metamagicBtn) {
+                if (activeChar === 'sorcerer') {
+                    metamagicBtn.classList.remove('hidden');
+                } else {
+                    metamagicBtn.classList.add('hidden');
+                }
             }
 
             if (activeChar === 'illia') {
@@ -571,7 +564,7 @@
                 btn.className = "bp-tab-btn px-4 py-2 rounded-lg font-cinzel text-sm font-semibold transition bg-zinc-900 text-zinc-400 border border-zinc-800";
             });
             let activeColorClass = activeChar === 'sorcerer' ? "bg-purple-500/20 text-purple-300 border border-purple-500/50" : "bg-amber-500/20 text-amber-400 border border-amber-500/50";
-            if (bpTab === 'planned') activeColorClass = "bg-blue-950/60 text-blue-300 border-blue-600/50";
+            if (bpTab === 'planned') activeColorClass = "bg-blue-950/60 text-blue-300 border border-blue-600/50";
 
             const activeBtn = document.getElementById(`bp-tab-${bpTab}`);
             if (activeBtn) {
@@ -806,7 +799,6 @@
 
                 let cardStyle = isPrepared ? 'border-amber-500/40 bg-gradient-to-b from-amber-500/5 to-zinc-900' : 'border-zinc-800 bg-zinc-900/95';
                 if (hasCost) {
-                    // [ИЗМЕНЕНИЕ: светящаяся подсветка стоимости материального компонента (cost-glow)]
                     cardStyle = activeChar === 'sorcerer' ? 'border-purple-400 bg-gradient-to-br from-purple-500/10 via-zinc-900 to-zinc-900 shadow-lg cost-glow' : 'border-amber-400 bg-gradient-to-br from-amber-500/10 via-zinc-900 to-zinc-900 shadow-lg cost-glow';
                 }
 
@@ -993,7 +985,7 @@
             const spells = charObj.spells;
             
             const spellData = {
-                circle: document.getElementById('addCircle').value,
+                circle: document.getElementById('circle').value,
                 name: document.getElementById('addName').value.trim(),
                 school: document.getElementById('addSchool').value.trim(),
                 time_exact: document.getElementById('addTime').value.trim() || '1 действие',
