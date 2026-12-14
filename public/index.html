@@ -1231,6 +1231,8 @@
 
         
         
+        
+        
         function openModal(index) {
             const charObj = allData[activeChar] || { spells: [] };
             const spell = charObj.spells[index];
@@ -1327,14 +1329,19 @@
                 alert('Только администратор может добавлять заклинания!');
                 return;
             }
-            document.getElementById('editIndex').value = '';
-            document.getElementById('addModalTitle').textContent = 'Новое заклинание';
-            document.getElementById('addSpellForm').reset();
-            document.getElementById('addModal').classList.remove('hidden');
+            const editIndex = document.getElementById('editIndex');
+            if (editIndex) editIndex.value = '';
+            const title = document.getElementById('addModalTitle');
+            if (title) title.textContent = 'Новое заклинание';
+            const form = document.getElementById('addSpellForm');
+            if (form) form.reset();
+            const modal = document.getElementById('addModal');
+            if (modal) modal.classList.remove('hidden');
         }
 
         function closeAddModal() {
-            document.getElementById('addModal').classList.add('hidden');
+            const modal = document.getElementById('addModal');
+            if (modal) modal.classList.add('hidden');
         }
 
         function editSpell(index) {
@@ -1343,28 +1350,68 @@
             const spell = charObj.spells[index];
             if (!spell) return;
 
-            document.getElementById('editIndex').value = index;
-            document.getElementById('addModalTitle').textContent = 'Редактировать заклинание';
+            const editIndex = document.getElementById('editIndex');
+            if (editIndex) editIndex.value = index;
+            const title = document.getElementById('addModalTitle');
+            if (title) title.textContent = 'Редактировать заклинание';
 
-            document.getElementById('addName').value = spell.name || '';
-            document.getElementById('addCircle').value = spell.circle || 'Заговор';
-            document.getElementById('addSchool').value = spell.school || 'Воплощение';
-            document.getElementById('addTime').value = spell.time_exact || spell.casting_time || spell.time || '1 действие';
-            document.getElementById('addRange').value = spell.distance || spell.range || 'Касание';
-            document.getElementById('addDuration').value = spell.duration || 'Мгновенная';
-            document.getElementById('addMaterial').value = spell.material || '';
-            document.getElementById('addMaterialCost').value = spell.material_cost || '';
-            document.getElementById('addEffect').value = spell.effect || '';
+            const name = document.getElementById('addName');
+            if (name) name.value = spell.name || '';
+            const circle = document.getElementById('addCircle');
+            if (circle) circle.value = spell.circle || 'Заговор';
+            const school = document.getElementById('addSchool');
+            if (school) school.value = spell.school || 'Воплощение';
+
+            const timeExact = spell.time_exact || spell.casting_time || spell.time || '1 действие';
+            const timeType = document.getElementById('addTimeType');
+            const timeCustom = document.getElementById('addTimeCustom');
+            const customContainer = document.getElementById('customCastTimeContainer');
+
+            if (timeType) {
+                if (['1 действие', 'Бонусное действие', 'Реакция'].includes(timeExact)) {
+                    timeType.value = timeExact;
+                    if (customContainer) customContainer.classList.add('hidden');
+                } else {
+                    timeType.value = 'Время';
+                    if (customContainer) customContainer.classList.remove('hidden');
+                    if (timeCustom) timeCustom.value = timeExact;
+                }
+            }
+
+            const distance = document.getElementById('addDistance');
+            if (distance) distance.value = spell.distance || spell.range || 'Касание';
+
+            const duration = document.getElementById('addDuration');
+            if (duration) duration.value = spell.duration || 'Мгновенная';
+
+            const concentration = document.getElementById('addConcentration');
+            if (concentration) concentration.value = spell.concentration || 'Не требуется';
+
+            const durationTime = document.getElementById('addDurationTime');
+            if (durationTime) durationTime.value = spell.duration_time || '';
+
+            const ritual = document.getElementById('addRitual');
+            if (ritual) ritual.value = spell.ritual || 'Не ритуал';
 
             const comps = spell.components || { v: true, s: true, m: false };
-            const compV = document.getElementById('addCompV');
-            const compS = document.getElementById('addCompS');
-            const compM = document.getElementById('addCompM');
+            const compV = document.getElementById('compV');
+            const compS = document.getElementById('compS');
+            const compM = document.getElementById('compM');
             if (compV) compV.checked = comps.v;
             if (compS) compS.checked = comps.s;
             if (compM) compM.checked = comps.m;
 
-            document.getElementById('addModal').classList.remove('hidden');
+            const material = document.getElementById('addMaterial');
+            if (material) material.value = spell.material || 'нет';
+
+            const materialCost = document.getElementById('addMaterialCost');
+            if (materialCost) materialCost.value = spell.material_cost || 0;
+
+            const effect = document.getElementById('addEffect');
+            if (effect) effect.value = spell.effect || '';
+
+            const modal = document.getElementById('addModal');
+            if (modal) modal.classList.remove('hidden');
         }
 
         function saveSpellData(event) {
@@ -1374,30 +1421,42 @@
                 return;
             }
 
-            const indexVal = document.getElementById('editIndex').value;
-            const index = indexVal !== '' ? Number(indexVal) : null;
+            const indexVal = document.getElementById('editIndex')?.value;
+            const index = indexVal !== '' && indexVal !== undefined && indexVal !== null ? Number(indexVal) : null;
 
-            const name = document.getElementById('addName').value.trim();
-            const circle = document.getElementById('addCircle').value;
-            const school = document.getElementById('addSchool').value;
-            const time = document.getElementById('addTime').value;
-            const range = document.getElementById('addRange').value;
-            const duration = document.getElementById('addDuration').value;
-            const material = document.getElementById('addMaterial').value;
-            const material_cost = Number(document.getElementById('addMaterialCost').value) || 0;
-            const effect = document.getElementById('addEffect').value;
+            const name = document.getElementById('addName')?.value.trim() || '';
+            const circle = document.getElementById('addCircle')?.value || 'Заговор';
+            const school = document.getElementById('addSchool')?.value || 'Воплощение';
 
-            const compV = document.getElementById('addCompV')?.checked ?? true;
-            const compS = document.getElementById('addCompS')?.checked ?? true;
-            const compM = document.getElementById('addCompM')?.checked ?? false;
+            const timeType = document.getElementById('addTimeType')?.value || '1 действие';
+            let time_exact = timeType;
+            if (timeType === 'Время') {
+                time_exact = document.getElementById('addTimeCustom')?.value || '1 минута';
+            }
+
+            const distance = document.getElementById('addDistance')?.value || 'Касание';
+            const duration = document.getElementById('addDuration')?.value || 'Мгновенная';
+            const concentration = document.getElementById('addConcentration')?.value || 'Не требуется';
+            const duration_time = document.getElementById('addDurationTime')?.value || '';
+            const ritual = document.getElementById('addRitual')?.value || 'Не ритуал';
+            const material = document.getElementById('addMaterial')?.value || 'нет';
+            const material_cost = Number(document.getElementById('addMaterialCost')?.value) || 0;
+            const effect = document.getElementById('addEffect')?.value || '';
+
+            const compV = document.getElementById('compV')?.checked ?? true;
+            const compS = document.getElementById('compS')?.checked ?? true;
+            const compM = document.getElementById('compM')?.checked ?? false;
 
             const spellData = {
                 name,
                 circle,
                 school,
-                time_exact: time,
-                distance: range,
+                time_exact,
+                distance,
                 duration,
+                concentration,
+                duration_time,
+                ritual,
                 material,
                 material_cost,
                 effect,
