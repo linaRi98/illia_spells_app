@@ -1230,6 +1230,7 @@
         }
 
         
+        
         function openModal(index) {
             const charObj = allData[activeChar] || { spells: [] };
             const spell = charObj.spells[index];
@@ -1240,10 +1241,10 @@
             const matStatus = spell.mat_status || 'none';
             const owned = spell.material_owned || '';
 
-            let statusColor = 'bg-amber-950/80 text-amber-300 border-amber-600/60';
-            if (matStatus === 'bought') statusColor = 'bg-emerald-950/80 text-emerald-300 border-emerald-600/60';
-            else if (matStatus === 'planned') statusColor = 'bg-blue-950/80 text-blue-300 border-blue-600/60';
-            else if (matStatus === 'postponed') statusColor = 'bg-zinc-800 text-zinc-400 border-zinc-700';
+            const castingTime = spell.time_exact || spell.casting_time || spell.time || '—';
+            const rangeVal = spell.distance || spell.range || '—';
+            const durationVal = spell.duration || '—';
+            const concVal = spell.concentration || 'Не требуется';
 
             const comps = spell.components || { v: true, s: true, m: false };
             let compStr = [];
@@ -1295,10 +1296,10 @@
                     </div>
                     <h2 class="text-2xl font-bold text-amber-400 font-cinzel">${spell.name}</h2>
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs bg-zinc-950/60 p-3 rounded-xl border border-zinc-800/80">
-                        <div><span class="text-zinc-500 block">Время:</span> <span class="text-zinc-200">${spell.time || '—'}</span></div>
-                        <div><span class="text-zinc-500 block">Дистанция:</span> <span class="text-zinc-200">${spell.range || '—'}</span></div>
-                        <div><span class="text-zinc-500 block">Длительность:</span> <span class="text-zinc-200">${spell.duration || '—'}</span></div>
-                        <div><span class="text-zinc-500 block">Концентрация:</span> <span class="text-zinc-200">${spell.concentration || 'Нет'}</span></div>
+                        <div><span class="text-zinc-500 block">Время:</span> <span class="text-zinc-200">${castingTime}</span></div>
+                        <div><span class="text-zinc-500 block">Дистанция:</span> <span class="text-zinc-200">${rangeVal}</span></div>
+                        <div><span class="text-zinc-500 block">Длительность:</span> <span class="text-zinc-200">${durationVal}</span></div>
+                        <div><span class="text-zinc-500 block">Концентрация:</span> <span class="text-zinc-200">${concVal}</span></div>
                     </div>
                     <div>
                         <span class="text-xs text-zinc-500 block font-cinzel mb-1">Компоненты:</span>
@@ -1348,8 +1349,8 @@
             document.getElementById('addName').value = spell.name || '';
             document.getElementById('addCircle').value = spell.circle || 'Заговор';
             document.getElementById('addSchool').value = spell.school || 'Воплощение';
-            document.getElementById('addTime').value = spell.time || '1 действие';
-            document.getElementById('addRange').value = spell.range || 'Касание';
+            document.getElementById('addTime').value = spell.time_exact || spell.casting_time || spell.time || '1 действие';
+            document.getElementById('addRange').value = spell.distance || spell.range || 'Касание';
             document.getElementById('addDuration').value = spell.duration || 'Мгновенная';
             document.getElementById('addMaterial').value = spell.material || '';
             document.getElementById('addMaterialCost').value = spell.material_cost || '';
@@ -1394,8 +1395,8 @@
                 name,
                 circle,
                 school,
-                time,
-                range,
+                time_exact: time,
+                distance: range,
                 duration,
                 material,
                 material_cost,
