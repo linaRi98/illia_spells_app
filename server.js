@@ -12,6 +12,7 @@ const PORT = process.env.PORT || 3000;
 const DATA_FILE = path.join(__dirname, 'data.json');
 
 app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.json({ limit: '10mb' }));
 
 let allData = {
     illia: { spells: [], inventory: [] },
@@ -22,21 +23,17 @@ function loadData() {
     if (fs.existsSync(DATA_FILE)) {
         try {
             const rawData = fs.readFileSync(DATA_FILE, 'utf8');
-            const savedData = JSON.parse(rawData);
-            
-            // Интеллектуальное слияние: сохраняем пользовательские изменения и новые заклинания
-            ['illia', 'sorcerer'].forEach(char => {
-                if (savedData[char]) {
-                    allData[char].inventory = savedData[char].inventory || [];
-                    if (savedData[char].spells) {
-                        allData[char].spells = savedData[char].spells;
-                    }
-                }
-            });
-            console.log('📦 Данные успешно загружены и синхронизированы из data.json');
+            const parsed = JSON.parse(rawData);
+            if (parsed && typeof parsed === 'object') {
+                allData = parsed;
+                console.log('📦 Данные успешно загружены из data.json');
+            }
         } catch (e) {
             console.error('⚠️ Ошибка чтения data.json:', e);
         }
+    } else {
+        saveData();
+        console.log('✨ Создан новый файл data.json');
     }
 }
 
@@ -49,6 +46,27 @@ function saveData() {
 }
 
 loadData();
+
+// Эндпоинты для экспорта и импорта data.json
+app.get('/api/export-data', (req, res) => {
+    res.download(DATA_FILE, 'data.json');
+});
+
+app.post('/api/import-data', (req, res) => {
+    try {
+        const newData = req.body;
+        if (newData && newData.illia && newData.sorcerer) {
+            allData = newData;
+            saveData();
+            io.emit('update_data', allData);
+            res.json({ success: true, message: 'Данные успешно импортированы!' });
+        } else {
+            res.status(400).json({ success: false, message: 'Неверный формат данных!' });
+        }
+    } catch (e) {
+        res.status(500).json({ success: false, message: e.message });
+    }
+});
 
 io.on('connection', (socket) => {
     console.log('✨ Пользователь подключен');
@@ -85,7 +103,6 @@ io.on('connection', (socket) => {
             spellData.mat_status = spellData.mat_status || oldSpell.mat_status;
             allData[charType].spells[index] = spellData;
         } else {
-            // Проверяем по названию, чтобы не дублировать
             const existingIndex = allData[charType].spells.findIndex(s => s.name.toLowerCase() === spellData.name.toLowerCase());
             if (existingIndex !== -1) {
                 allData[charType].spells[existingIndex] = spellData;
@@ -111,7 +128,6 @@ io.on('connection', (socket) => {
         }
     });
 
-    // Каждый игрок может свободно управлять своим рюкзаком
     socket.on('add_inventory_item', ({ charType, item }) => {
         if (allData[charType]) {
             allData[charType].inventory.push(item);
