@@ -35,6 +35,12 @@
             0%, 100% { box-shadow: 0 0 5px rgba(212, 175, 55, 0.4); border-color: rgba(212, 175, 55, 0.8); }
             50% { box-shadow: 0 0 15px rgba(212, 175, 55, 0.8); border-color: rgba(243, 229, 171, 1); }
         }
+        /* [ИЗМЕНЕНИЕ: пульсирующее свечение для фиолетовых карточек чародея со стоимостью] */
+        .cost-glow-purple { animation: pulseGlowPurple 2s infinite; }
+        @keyframes pulseGlowPurple {
+            0%, 100% { box-shadow: 0 0 5px rgba(168, 85, 247, 0.4); border-color: rgba(168, 85, 247, 0.8); }
+            50% { box-shadow: 0 0 15px rgba(168, 85, 247, 0.8); border-color: rgba(216, 180, 254, 1); }
+        }
         ::-webkit-scrollbar { width: 8px; height: 8px; }
         ::-webkit-scrollbar-track { background: #121214; }
         ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 4px; }
@@ -104,7 +110,8 @@
                 <button onclick="resetFilters()" class="bg-zinc-950 hover:bg-zinc-800 text-zinc-300 hover:text-amber-400 border border-zinc-800 px-3 py-2 rounded-lg text-xs transition font-cinzel">Сбросить всё</button>
             </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-3 pt-3 border-t border-zinc-800 text-xs">
+            <!-- [ИЗМЕНЕНИЕ: удален фильтр по ритуалу из сетки фильтров] -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 pt-3 border-t border-zinc-800 text-xs">
                 <div>
                     <label class="block text-zinc-400 font-cinzel mb-1">Круг / Уровень</label>
                     <select id="filterCircle" onchange="filterSpells()" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-2.5 py-2 text-zinc-200 focus:outline-none focus:border-amber-500">
@@ -164,14 +171,6 @@
                     </select>
                 </div>
                 <div>
-                    <label class="block text-zinc-400 font-cinzel mb-1">Ритуал</label>
-                    <select id="filterRitual" onchange="filterSpells()" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-2.5 py-2 text-zinc-200 focus:outline-none focus:border-amber-500">
-                        <option value="">Любой</option>
-                        <option value="Ритуал">Ритуал</option>
-                        <option value="Не ритуал">Не ритуал</option>
-                    </select>
-                </div>
-                <div>
                     <label class="block text-zinc-400 font-cinzel mb-1">Стоимость (зм)</label>
                     <select id="filterMaterialCost" onchange="filterSpells()" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-2.5 py-2 text-zinc-200 focus:outline-none focus:border-amber-500">
                         <option value="">Любые</option>
@@ -184,17 +183,20 @@
         </div>
 
         <!-- Quick Tabs -->
-        <div class="flex items-center gap-1.5 overflow-x-auto pb-2 border-b border-zinc-800">
+        <!-- [ИЗМЕНЕНИЕ: для чародея скрыты вкладки подготовки, остаются только "Все" и круги заклинаний] -->
+        <div id="quickTabsContainer" class="flex items-center gap-1.5 overflow-x-auto pb-2 border-b border-zinc-800">
             <button onclick="switchTab('all')" id="tab-btn-all" class="tab-btn px-3.5 py-2 rounded-lg font-cinzel text-xs font-semibold whitespace-nowrap transition bg-amber-500/20 text-amber-400 border border-amber-500/50 shadow">
                 📚 Все (<span id="count-all">0</span>)
             </button>
-            <button onclick="switchTab('prepared')" id="tab-btn-prepared" class="tab-btn px-3.5 py-2 rounded-lg font-cinzel text-xs font-semibold whitespace-nowrap transition bg-zinc-900 text-zinc-400 border border-zinc-800">
-                ✨ Подготовлено (<span id="count-prepared">0</span>)
-            </button>
-            <button onclick="switchTab('not_prepared')" id="tab-btn-not_prepared" class="tab-btn px-3.5 py-2 rounded-lg font-cinzel text-xs font-semibold whitespace-nowrap transition bg-zinc-900 text-zinc-400 border border-zinc-800">
-                💤 Не подготовлено (<span id="count-not_prepared">0</span>)
-            </button>
-            <div class="h-5 w-px bg-zinc-800 mx-1"></div>
+            <div id="preparedTabsGroup" class="flex items-center gap-1.5">
+                <button onclick="switchTab('prepared')" id="tab-btn-prepared" class="tab-btn px-3.5 py-2 rounded-lg font-cinzel text-xs font-semibold whitespace-nowrap transition bg-zinc-900 text-zinc-400 border border-zinc-800">
+                    ✨ Подготовлено (<span id="count-prepared">0</span>)
+                </button>
+                <button onclick="switchTab('not_prepared')" id="tab-btn-not_prepared" class="tab-btn px-3.5 py-2 rounded-lg font-cinzel text-xs font-semibold whitespace-nowrap transition bg-zinc-900 text-zinc-400 border border-zinc-800">
+                    💤 Не подготовлено (<span id="count-not_prepared">0</span>)
+                </button>
+                <div class="h-5 w-px bg-zinc-800 mx-1"></div>
+            </div>
             <button onclick="switchTab('Заговор')" id="tab-btn-Заговор" class="tab-btn px-3.5 py-2 rounded-lg font-cinzel text-xs font-semibold whitespace-nowrap transition bg-zinc-900 text-zinc-400 border border-zinc-800">Заговоры</button>
             <button onclick="switchTab('1 круг')" id="tab-btn-1 круг" class="tab-btn px-3.5 py-2 rounded-lg font-cinzel text-xs font-semibold whitespace-nowrap transition bg-zinc-900 text-zinc-400 border border-zinc-800">1 круг</button>
             <button onclick="switchTab('2 круг')" id="tab-btn-2 круг" class="tab-btn px-3.5 py-2 rounded-lg font-cinzel text-xs font-semibold whitespace-nowrap transition bg-zinc-900 text-zinc-400 border border-zinc-800">2 круг</button>
@@ -337,7 +339,7 @@
                     <p>Если вы накладываете заклинание со временем накладывания «1 действие», вы можете потратить 2 единицы чародейства, чтобы наложить это заклинание бонусным действием.</p>
                 </div>
                 <div class="bg-zinc-950 p-4 rounded-xl border border-zinc-800">
-                    <h4 class="text-purple-300 font-cinzel font-bold mb-1">🔍 Ищущее заклинание (опционально) — 2 очка</h4>
+                    <h4 class="text-purple-300 font-cinzel font-bold mb-1">🔍 Ищущее заклинание (опционально) — 2 очко</h4>
                     <p>Если вы совершаете бросок атаки для заклинания и промахиваетесь, вы можете потратить 2 единицы чародейства, чтобы перебросить к20.</p>
                 </div>
                 <div class="bg-zinc-950 p-4 rounded-xl border border-zinc-800">
@@ -460,12 +462,21 @@
             
             const bodyRoot = document.getElementById('bodyRoot');
             const siteTitle = document.getElementById('siteTitle');
+            const preparedTabsGroup = document.getElementById('preparedTabsGroup');
+
             if (activeChar === 'sorcerer') {
                 bodyRoot.className = "min-h-screen flex flex-col justify-between selection:bg-purple-500 selection:text-black";
                 siteTitle.className = "text-2xl md:text-3xl font-bold text-purple-400 purple-glow tracking-wider";
+                // [ИЗМЕНЕНИЕ: скрываем вкладки подготовленных/неподготовленных для чародея]
+                if (preparedTabsGroup) preparedTabsGroup.classList.add('hidden');
+                if (currentTab === 'prepared' || currentTab === 'not_prepared') {
+                    currentTab = 'all';
+                }
             } else {
                 bodyRoot.className = "min-h-screen flex flex-col justify-between selection:bg-amber-500 selection:text-black";
                 siteTitle.className = "text-2xl md:text-3xl font-bold text-amber-400 gold-glow tracking-wider";
+                // [ИЗМЕНЕНИЕ: показываем вкладки для жреца]
+                if (preparedTabsGroup) preparedTabsGroup.classList.remove('hidden');
             }
 
             if (userRole === 'admin') {
@@ -478,7 +489,6 @@
                 document.getElementById('addInventoryBtn').classList.add('hidden');
             }
 
-            // [ИЗМЕНЕНИЕ: исправлено обращение к кнопкам без ошибок отсутствующих ID]
             const metamagicBtn = document.getElementById('metamagicBtn');
             if (metamagicBtn) {
                 if (activeChar === 'sorcerer') {
@@ -564,7 +574,7 @@
                 btn.className = "bp-tab-btn px-4 py-2 rounded-lg font-cinzel text-sm font-semibold transition bg-zinc-900 text-zinc-400 border border-zinc-800";
             });
             let activeColorClass = activeChar === 'sorcerer' ? "bg-purple-500/20 text-purple-300 border border-purple-500/50" : "bg-amber-500/20 text-amber-400 border border-amber-500/50";
-            if (bpTab === 'planned') activeColorClass = "bg-blue-950/60 text-blue-300 border border-blue-600/50";
+            if (bpTab === 'planned') activeColorClass = "bg-blue-950/60 text-blue-300 border-blue-600/50";
 
             const activeBtn = document.getElementById(`bp-tab-${bpTab}`);
             if (activeBtn) {
@@ -615,7 +625,6 @@
             document.getElementById('filterComponent').value = '';
             document.getElementById('filterTime').value = '';
             document.getElementById('filterConcentration').value = '';
-            document.getElementById('filterRitual').value = '';
             document.getElementById('filterMaterialCost').value = '';
             if (currentTab !== 'all') { switchTab('all'); } else { renderSpells(); }
         }
@@ -741,15 +750,16 @@
             const compFilter = document.getElementById('filterComponent').value;
             const timeFilter = document.getElementById('filterTime').value;
             const concFilter = document.getElementById('filterConcentration').value;
-            const ritualFilter = document.getElementById('filterRitual').value;
             const matCostFilter = document.getElementById('filterMaterialCost').value;
 
             const container = document.getElementById('spellsContainer');
             container.innerHTML = '';
 
             let filtered = spells.filter(s => {
-                if (currentTab === 'prepared' && s.prepared !== 'Да') return false;
-                if (currentTab === 'not_prepared' && s.prepared === 'Да') return false;
+                if (activeChar === 'illia') {
+                    if (currentTab === 'prepared' && s.prepared !== 'Да') return false;
+                    if (currentTab === 'not_prepared' && s.prepared === 'Да') return false;
+                }
                 const circles = ['Заговор', '1 круг', '2 круг', '3 круг', '4 круг', '5 круг', '6 круг', '7 круг', '8 круг', '9 круг'];
                 if (circles.includes(currentTab) && s.circle !== currentTab) return false;
 
@@ -763,7 +773,6 @@
                 }
                 if (timeFilter && !s.time_exact.toLowerCase().includes(timeFilter.toLowerCase())) return false;
                 if (concFilter && s.concentration !== concFilter) return false;
-                if (ritualFilter && s.ritual !== ritualFilter) return false;
                 
                 const cost = Number(s.material_cost) || 0;
                 const matText = (s.material || '').toLowerCase();
@@ -797,9 +806,19 @@
                 if (comps.m) compStr.push('М');
                 const compBadge = compStr.length > 0 ? compStr.join(', ') : '—';
 
-                let cardStyle = isPrepared ? 'border-amber-500/40 bg-gradient-to-b from-amber-500/5 to-zinc-900' : 'border-zinc-800 bg-zinc-900/95';
-                if (hasCost) {
-                    cardStyle = activeChar === 'sorcerer' ? 'border-purple-400 bg-gradient-to-br from-purple-500/10 via-zinc-900 to-zinc-900 shadow-lg cost-glow' : 'border-amber-400 bg-gradient-to-br from-amber-500/10 via-zinc-900 to-zinc-900 shadow-lg cost-glow';
+                // [ИЗМЕНЕНИЕ: стилизация карточек заклинаний — фиолетовая для чародея, золотая для жреца]
+                let cardStyle = 'border-zinc-800 bg-zinc-900/95';
+                if (activeChar === 'illia') {
+                    if (isPrepared) cardStyle = 'border-amber-500/40 bg-gradient-to-b from-amber-500/5 to-zinc-900';
+                    if (hasCost) {
+                        cardStyle = 'border-amber-400 bg-gradient-to-br from-amber-500/10 via-zinc-900 to-zinc-900 shadow-lg cost-glow';
+                    }
+                } else {
+                    // Чародей Идалин (фиолетовая тема)
+                    cardStyle = 'border-purple-900/60 bg-gradient-to-b from-purple-500/5 to-zinc-900';
+                    if (hasCost) {
+                        cardStyle = 'border-purple-400 bg-gradient-to-br from-purple-500/15 via-zinc-900 to-zinc-900 shadow-lg cost-glow-purple';
+                    }
                 }
 
                 let statusBadgeHTML = '';
@@ -821,6 +840,16 @@
                     `;
                 }
 
+                // Кнопка подготовки отображается только для Жреца
+                let prepButtonHTML = '';
+                if (activeChar === 'illia') {
+                    prepButtonHTML = `
+                        <button onclick="togglePrepared(${origIndex}, event)" class="px-3 py-1.5 rounded-lg text-xs font-cinzel font-bold transition ${isPrepared ? 'bg-amber-500 text-black shadow' : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'}" title="Нажмите чтобы изменить статус подготовки">
+                            ${isPrepared ? '✓ Подготовлено' : 'Не подготовлено'}
+                        </button>
+                    `;
+                }
+
                 const card = document.createElement('div');
                 card.className = `border rounded-xl p-6 shadow-xl flex flex-col justify-between transition hover:border-amber-400 cursor-pointer relative group ${cardStyle}`;
                 card.onclick = () => openModal(origIndex);
@@ -832,9 +861,7 @@
                                 <span class="text-xs font-cinzel px-2.5 py-1 rounded bg-zinc-800 text-amber-300 border border-zinc-700">${spell.circle}</span>
                                 <h3 class="text-xl font-bold text-zinc-100 font-cinzel mt-2 group-hover:text-amber-400 transition">${spell.name}</h3>
                             </div>
-                            <button onclick="togglePrepared(${origIndex}, event)" class="px-3 py-1.5 rounded-lg text-xs font-cinzel font-bold transition ${isPrepared ? 'bg-amber-500 text-black shadow' : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700'}" title="Нажмите чтобы изменить статус подготовки">
-                                ${isPrepared ? '✓ Подготовлено' : 'Не подготовлено'}
-                            </button>
+                            ${prepButtonHTML}
                         </div>
 
                         <div class="flex flex-wrap gap-2 text-xs text-zinc-300 mb-3">
@@ -871,6 +898,15 @@
             let adminEditBtn = userRole === 'admin' ? `<button onclick="openEditModal(${index})" class="px-3.5 py-2 rounded-lg text-xs font-cinzel bg-zinc-800 hover:bg-zinc-700 text-amber-300 border border-zinc-700 transition">✏️ Редактировать</button>` : '';
             let adminDeleteBtn = userRole === 'admin' ? `<button onclick="deleteSpell(${index})" class="text-red-400 hover:text-red-300 text-xs font-cinzel bg-red-950/40 border border-red-900/50 px-4 py-2 rounded-lg transition">Удалить заклинание</button>` : '<span></span>';
 
+            let prepModalButton = '';
+            if (activeChar === 'illia') {
+                prepModalButton = `
+                    <button onclick="togglePrepared(${index}, event); openModal(${index});" class="px-4 py-2 rounded-lg text-xs font-cinzel font-bold transition ${spell.prepared === 'Да' ? 'bg-amber-500 text-black shadow' : 'bg-zinc-800 text-zinc-400'}">
+                        ${spell.prepared === 'Да' ? '✓ Подготовлено' : 'Не подготовлено'}
+                    </button>
+                `;
+            }
+
             let matModalSection = '';
             if (cost > 0) {
                 matModalSection = `
@@ -897,9 +933,7 @@
                         </div>
                         <div class="flex items-center gap-2">
                             ${adminEditBtn}
-                            <button onclick="togglePrepared(${index}, event); openModal(${index});" class="px-4 py-2 rounded-lg text-xs font-cinzel font-bold transition ${spell.prepared === 'Да' ? 'bg-amber-500 text-black shadow' : 'bg-zinc-800 text-zinc-400'}">
-                                ${spell.prepared === 'Да' ? '✓ Подготовлено' : 'Не подготовлено'}
-                            </button>
+                            ${prepModalButton}
                         </div>
                     </div>
 
@@ -985,7 +1019,7 @@
             const spells = charObj.spells;
             
             const spellData = {
-                circle: document.getElementById('circle').value,
+                circle: document.getElementById('addCircle').value,
                 name: document.getElementById('addName').value.trim(),
                 school: document.getElementById('addSchool').value.trim(),
                 time_exact: document.getElementById('addTime').value.trim() || '1 действие',
