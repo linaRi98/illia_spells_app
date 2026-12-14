@@ -132,10 +132,11 @@
                         <option value="">Все школы</option>
                         <option value="Воплощение">Воплощение</option>
                         <option value="Вызов">Вызов</option>
+                        <option value="Иллюзия">Иллюзия</option>
                         <option value="Некромантия">Некромантия</option>
                         <option value="Ограждение">Ограждение</option>
                         <option value="Очарование">Очарование</option>
-                        <option value="Превращение">Пробразование</option>
+                        <option value="Преобразование">Преобразование</option>
                         <option value="Прорицание">Прорицание</option>
                     </select>
                 </div>
@@ -248,7 +249,8 @@
                         <p class="text-xs text-zinc-400 font-cinzel tracking-wider">Артефакты, еда и запланированные приобретения</p>
                     </div>
                 </div>
-                <button id="addInventoryBtn" onclick="openAddInventoryModal()" class="hidden bg-amber-600 hover:bg-amber-500 text-black font-cinzel font-bold px-3.5 py-2 rounded-lg text-xs transition">+ Предмет</button>
+                <!-- Кнопка добавления в рюкзак теперь доступна всем игрокам -->
+                <button id="addInventoryBtn" onclick="openAddInventoryModal()" class="bg-amber-600 hover:bg-amber-500 text-black font-cinzel font-bold px-3.5 py-2 rounded-lg text-xs transition">+ Предмет</button>
             </div>
             <div class="flex items-center gap-2 mb-6 border-b border-zinc-800 pb-3">
                 <button onclick="switchBackpackTab('backpack')" id="bp-tab-backpack" class="bp-tab-btn px-4 py-2 rounded-lg font-cinzel text-sm font-semibold transition bg-amber-500/20 text-amber-400 border border-amber-500/50">🎒 В рюкзаке (<span id="bp-count-backpack">0</span>)</button>
@@ -345,7 +347,7 @@
         </div>
     </div>
 
-    <!-- [ИЗМЕНЕНИЕ: исправлена форма модального окна добавления/редактирования с добавлением всех недостающих полей] -->
+    <!-- Add/Edit Spell Modal -->
     <div id="addModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
         <div class="bg-zinc-900 border border-zinc-700 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 md:p-8 shadow-2xl relative">
             <button onclick="closeAddModal()" class="absolute top-4 right-4 text-zinc-400 hover:text-white text-2xl font-bold bg-zinc-800 hover:bg-zinc-700 w-9 h-9 rounded-full flex items-center justify-center transition">✕</button>
@@ -377,7 +379,16 @@
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
                         <label class="block text-zinc-300 font-cinzel mb-1 text-sm">Школа</label>
-                        <input type="text" id="addSchool" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3.5 py-2.5 text-zinc-200">
+                        <select id="addSchool" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3.5 py-2.5 text-zinc-200">
+                            <option value="Воплощение">Воплощение</option>
+                            <option value="Вызов">Вызов</option>
+                            <option value="Иллюзия">Иллюзия</option>
+                            <option value="Некромантия">Некромантия</option>
+                            <option value="Ограждение">Ограждение</option>
+                            <option value="Очарование">Очарование</option>
+                            <option value="Преобразование">Преобразование</option>
+                            <option value="Прорицание">Прорицание</option>
+                        </select>
                     </div>
                     <div>
                         <label class="block text-zinc-300 font-cinzel mb-1 text-sm">Время каста</label>
@@ -502,11 +513,9 @@
             if (userRole === 'admin') {
                 document.getElementById('charSwitcherContainer').classList.remove('hidden');
                 document.getElementById('addSpellBtn').classList.remove('hidden');
-                document.getElementById('addInventoryBtn').classList.remove('hidden');
             } else {
                 document.getElementById('charSwitcherContainer').classList.add('hidden');
                 document.getElementById('addSpellBtn').classList.add('hidden');
-                document.getElementById('addInventoryBtn').classList.add('hidden');
             }
 
             const metamagicBtn = document.getElementById('metamagicBtn');
@@ -664,28 +673,25 @@
         function closeBackpackModal() { document.getElementById('backpackModal').classList.add('hidden'); }
 
         function openAddInventoryModal() {
-            if (userRole !== 'admin') return;
             document.getElementById('addInventoryModal').classList.remove('hidden');
         }
         function closeAddInventoryModal() { document.getElementById('addInventoryModal').classList.add('hidden'); }
 
         function saveInventoryItem(event) {
             event.preventDefault();
-            if (userRole !== 'admin') return;
             const item = {
                 name: document.getElementById('invName').value.trim(),
                 category: document.getElementById('invCategory').value,
                 note: document.getElementById('invNote').value.trim()
             };
-            socket.emit('add_inventory_item', { charType: activeChar, item, password: adminPassword });
+            socket.emit('add_inventory_item', { charType: activeChar, item });
             closeAddInventoryModal();
             event.target.reset();
         }
 
         function deleteInventoryItem(index) {
-            if (userRole !== 'admin') return;
             if (confirm('Удалить предмет?')) {
-                socket.emit('delete_inventory_item', { charType: activeChar, index, password: adminPassword });
+                socket.emit('delete_inventory_item', { charType: activeChar, index });
             }
         }
 
@@ -746,7 +752,6 @@
             }
 
             filteredItems.forEach(i => {
-                let deleteBtn = userRole === 'admin' ? `<button onclick="deleteInventoryItem(${i.origIndex})" class="text-red-400 hover:text-red-300 text-xs font-cinzel">Удалить</button>` : '';
                 const itemDiv = document.createElement('div');
                 itemDiv.className = "bg-zinc-950 border border-zinc-800 rounded-xl p-4 flex items-center justify-between gap-4";
                 itemDiv.innerHTML = `
@@ -754,7 +759,7 @@
                         <h4 class="text-base font-bold text-zinc-100 font-cinzel">${i.name}</h4>
                         ${i.note ? `<p class="text-xs text-zinc-400 mt-0.5">${i.note}</p>` : ''}
                     </div>
-                    ${deleteBtn}
+                    <button onclick="deleteInventoryItem(${i.origIndex})" class="text-red-400 hover:text-red-300 text-xs font-cinzel">Удалить</button>
                 `;
                 container.appendChild(itemDiv);
             });
@@ -1007,7 +1012,7 @@
             
             document.getElementById('addName').value = spell.name || '';
             document.getElementById('addCircle').value = spell.circle || 'Заговор';
-            document.getElementById('addSchool').value = spell.school || '';
+            document.getElementById('addSchool').value = spell.school || 'Воплощение';
             document.getElementById('addTime').value = spell.time_exact || '';
             document.getElementById('addDistance').value = spell.distance || '';
             document.getElementById('addDuration').value = spell.duration || '';
@@ -1039,7 +1044,7 @@
             const spellData = {
                 circle: document.getElementById('addCircle').value,
                 name: document.getElementById('addName').value.trim(),
-                school: document.getElementById('addSchool').value.trim(),
+                school: document.getElementById('addSchool').value,
                 time_exact: document.getElementById('addTime').value.trim() || '1 действие',
                 distance: document.getElementById('addDistance').value.trim() || 'Касание',
                 duration: document.getElementById('addDuration').value.trim() || 'Мгновенная',
