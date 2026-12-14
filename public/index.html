@@ -1142,7 +1142,7 @@
                             <h3 class="text-base font-bold text-zinc-100 font-cinzel group-hover:text-amber-400 transition">${spell.name}</h3>
                         </div>
                         <div class="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-end" onclick="event.stopPropagation()">
-                            <input type="text" value="${owned}" onchange="updateUserMaterialOwned(${origIndex}, this.value, event)" placeholder="в наличии..." class="bg-zinc-950 border border-zinc-700 rounded px-2.5 py-1 text-xs text-zinc-100 w-32">
+                            ${hasCost ? `<input type="text" value="${owned}" onchange="updateUserMaterialOwned(${origIndex}, this.value, event)" placeholder="в наличии..." class="bg-zinc-950 border border-zinc-700 rounded px-2.5 py-1 text-xs text-zinc-100 w-32">` : ''}
                             ${prepButtonHTML}
                         </div>
                     `;
@@ -1213,6 +1213,107 @@
                 container.appendChild(card);
             });
         }
-    </script>
+    
+        function openAddModal() {
+            if (userRole !== 'admin') {
+                alert('Только администратор может добавлять заклинания!');
+                return;
+            }
+            document.getElementById('editIndex').value = '';
+            document.getElementById('addModalTitle').textContent = 'Новое заклинание';
+            document.getElementById('addSpellForm').reset();
+            document.getElementById('addModal').classList.remove('hidden');
+        }
+
+        function closeAddModal() {
+            document.getElementById('addModal').classList.add('hidden');
+        }
+
+        function openModal(index) {
+            const charObj = allData[activeChar] || { spells: [] };
+            const spell = charObj.spells[index];
+            if (!spell) return;
+
+            if (userRole !== 'admin') {
+                // Read-only modal or preview
+                // If user is guest, they can view details or we can show modal
+            }
+
+            document.getElementById('editIndex').value = index;
+            document.getElementById('addModalTitle').textContent = 'Редактировать заклинание';
+
+            document.getElementById('addName').value = spell.name || '';
+            document.getElementById('addCircle').value = spell.circle || 'Заговор';
+            document.getElementById('addSchool').value = spell.school || 'Воплощение';
+            document.getElementById('addTime').value = spell.time || '1 действие';
+            document.getElementById('addRange').value = spell.range || 'Касание';
+            document.getElementById('addDuration').value = spell.duration || 'Мгновенная';
+            document.getElementById('addMaterial').value = spell.material || '';
+            document.getElementById('addMaterialCost').value = spell.material_cost || '';
+            document.getElementById('addEffect').value = spell.effect || '';
+
+            const comps = spell.components || { v: true, s: true, m: false };
+            const compV = document.getElementById('addCompV');
+            const compS = document.getElementById('addCompS');
+            const compM = document.getElementById('addCompM');
+            if (compV) compV.checked = comps.v;
+            if (compS) compS.checked = comps.s;
+            if (compM) compM.checked = comps.m;
+
+            document.getElementById('addModal').classList.remove('hidden');
+        }
+
+        function saveSpellData(event) {
+            event.preventDefault();
+            if (userRole !== 'admin') {
+                alert('Только администратор может сохранять заклинания!');
+                return;
+            }
+
+            const indexVal = document.getElementById('editIndex').value;
+            const index = indexVal !== '' ? Number(indexVal) : null;
+
+            const name = document.getElementById('addName').value.trim();
+            const circle = document.getElementById('addCircle').value;
+            const school = document.getElementById('addSchool').value;
+            const time = document.getElementById('addTime').value;
+            const range = document.getElementById('addRange').value;
+            const duration = document.getElementById('addDuration').value;
+            const material = document.getElementById('addMaterial').value;
+            const material_cost = Number(document.getElementById('addMaterialCost').value) || 0;
+            const effect = document.getElementById('addEffect').value;
+
+            const compV = document.getElementById('addCompV')?.checked ?? true;
+            const compS = document.getElementById('addCompS')?.checked ?? true;
+            const compM = document.getElementById('addCompM')?.checked ?? false;
+
+            const spellData = {
+                name,
+                circle,
+                school,
+                time,
+                range,
+                duration,
+                material,
+                material_cost,
+                effect,
+                components: { v: compV, s: compS, m: compM },
+                prepared: 'Нет'
+            };
+
+            const password = prompt('Введите пароль администратора для подтверждения:');
+            if (!password) return;
+
+            socket.emit('save_spell', {
+                charType: activeChar,
+                index: index,
+                spellData: spellData,
+                password: password
+            });
+
+            closeAddModal();
+        }
+
+</script>
 </body>
 </html>
