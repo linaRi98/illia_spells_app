@@ -1229,15 +1229,118 @@
             document.getElementById('addModal').classList.add('hidden');
         }
 
+        
         function openModal(index) {
             const charObj = allData[activeChar] || { spells: [] };
             const spell = charObj.spells[index];
             if (!spell) return;
 
-            if (userRole !== 'admin') {
-                // Read-only modal or preview
-                // If user is guest, they can view details or we can show modal
+            const cost = Number(spell.material_cost) || 0;
+            const hasCost = cost > 0;
+            const matStatus = spell.mat_status || 'none';
+            const owned = spell.material_owned || '';
+
+            let statusColor = 'bg-amber-950/80 text-amber-300 border-amber-600/60';
+            if (matStatus === 'bought') statusColor = 'bg-emerald-950/80 text-emerald-300 border-emerald-600/60';
+            else if (matStatus === 'planned') statusColor = 'bg-blue-950/80 text-blue-300 border-blue-600/60';
+            else if (matStatus === 'postponed') statusColor = 'bg-zinc-800 text-zinc-400 border-zinc-700';
+
+            const comps = spell.components || { v: true, s: true, m: false };
+            let compStr = [];
+            if (comps.v) compStr.push('Вербальный (V)');
+            if (comps.s) compStr.push('Соматический (S)');
+            if (comps.m) compStr.push('Материальный (M)');
+            const compText = compStr.length > 0 ? compStr.join(', ') : '—';
+
+            let materialSection = '';
+            if (hasCost) {
+                materialSection = `
+                    <div class="mt-4 pt-4 border-t border-zinc-800 flex flex-col gap-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-amber-400 font-cinzel font-bold">💎 Стоимость компонентов:</span>
+                            <span class="text-zinc-200">${cost} зм</span>
+                        </div>
+                        <div class="text-xs text-zinc-400">Описание: ${spell.material || 'Не указано'}</div>
+                        <div class="flex items-center justify-between gap-3 pt-2">
+                            <span class="text-zinc-300 text-xs">Статус наличия:</span>
+                            <select onchange="updateMatStatusById(${index}, this.value)" class="bg-zinc-950 border border-zinc-800 rounded px-2.5 py-1.5 text-xs text-zinc-200">
+                                <option value="planned" ${matStatus === 'planned' ? 'selected' : ''}>В планах</option>
+                                <option value="bought" ${matStatus === 'bought' ? 'selected' : ''}>Куплено</option>
+                                <option value="postponed" ${matStatus === 'postponed' ? 'selected' : ''}>Отложено</option>
+                            </select>
+                        </div>
+                        <div class="flex items-center justify-between gap-3">
+                            <span class="text-zinc-300 text-xs">В наличии:</span>
+                            <input type="text" value="${owned}" onchange="updateUserMaterialOwned(${index}, this.value, event)" placeholder="например: 2 шт" class="bg-zinc-950 border border-zinc-800 rounded px-2.5 py-1 text-xs text-zinc-200 w-40">
+                        </div>
+                    </div>
+                `;
             }
+
+            let adminButtons = '';
+            if (userRole === 'admin') {
+                adminButtons = `
+                    <div class="mt-6 pt-4 border-t border-zinc-800 flex items-center justify-end gap-3">
+                        <button onclick="editSpell(${index})" class="bg-amber-600/80 hover:bg-amber-500 text-black font-cinzel font-bold px-4 py-2 rounded-lg text-xs transition">Редактировать</button>
+                        <button onclick="deleteSpellModal(${index})" class="bg-red-950/80 hover:bg-red-900 text-red-300 border border-red-700/60 font-cinzel font-bold px-4 py-2 rounded-lg text-xs transition">Удалить</button>
+                    </div>
+                `;
+            }
+
+            const html = `
+                <div class="space-y-4 text-zinc-300">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-cinzel px-3 py-1 rounded bg-zinc-800 text-amber-300 border border-zinc-700">${spell.circle}</span>
+                        <span class="text-xs text-zinc-400 font-cinzel">${spell.school || 'Школа не указана'}</span>
+                    </div>
+                    <h2 class="text-2xl font-bold text-amber-400 font-cinzel">${spell.name}</h2>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs bg-zinc-950/60 p-3 rounded-xl border border-zinc-800/80">
+                        <div><span class="text-zinc-500 block">Время:</span> <span class="text-zinc-200">${spell.time || '—'}</span></div>
+                        <div><span class="text-zinc-500 block">Дистанция:</span> <span class="text-zinc-200">${spell.range || '—'}</span></div>
+                        <div><span class="text-zinc-500 block">Длительность:</span> <span class="text-zinc-200">${spell.duration || '—'}</span></div>
+                        <div><span class="text-zinc-500 block">Концентрация:</span> <span class="text-zinc-200">${spell.concentration || 'Нет'}</span></div>
+                    </div>
+                    <div>
+                        <span class="text-xs text-zinc-500 block font-cinzel mb-1">Компоненты:</span>
+                        <span class="text-sm text-zinc-200">${compText}</span>
+                    </div>
+                    <div class="pt-2">
+                        <span class="text-xs text-zinc-500 block font-cinzel mb-1">Эффект:</span>
+                        <div class="bg-zinc-950/80 border border-zinc-800/80 rounded-xl p-4 text-sm text-zinc-200 whitespace-pre-line leading-relaxed">${spell.effect || 'Описание отсутствует'}</div>
+                    </div>
+                    ${materialSection}
+                    ${adminButtons}
+                </div>
+            `;
+
+            document.getElementById('modalContent').innerHTML = html;
+            document.getElementById('spellModal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('spellModal').classList.add('hidden');
+        }
+
+        function openAddModal() {
+            if (userRole !== 'admin') {
+                alert('Только администратор может добавлять заклинания!');
+                return;
+            }
+            document.getElementById('editIndex').value = '';
+            document.getElementById('addModalTitle').textContent = 'Новое заклинание';
+            document.getElementById('addSpellForm').reset();
+            document.getElementById('addModal').classList.remove('hidden');
+        }
+
+        function closeAddModal() {
+            document.getElementById('addModal').classList.add('hidden');
+        }
+
+        function editSpell(index) {
+            closeModal();
+            const charObj = allData[activeChar] || { spells: [] };
+            const spell = charObj.spells[index];
+            if (!spell) return;
 
             document.getElementById('editIndex').value = index;
             document.getElementById('addModalTitle').textContent = 'Редактировать заклинание';
@@ -1312,6 +1415,18 @@
             });
 
             closeAddModal();
+        }
+
+        function deleteSpellModal(index) {
+            const password = prompt('Введите пароль администратора для удаления заклинания:');
+            if (!password) return;
+
+            closeModal();
+            socket.emit('delete_spell', {
+                charType: activeChar,
+                index: index,
+                password: password
+            });
         }
 
 </script>
