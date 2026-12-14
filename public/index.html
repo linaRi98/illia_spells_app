@@ -35,7 +35,6 @@
             0%, 100% { box-shadow: 0 0 5px rgba(212, 175, 55, 0.4); border-color: rgba(212, 175, 55, 0.8); }
             50% { box-shadow: 0 0 15px rgba(212, 175, 55, 0.8); border-color: rgba(243, 229, 171, 1); }
         }
-        /* [ИЗМЕНЕНИЕ: пульсирующее свечение для фиолетовых карточек чародея со стоимостью] */
         .cost-glow-purple { animation: pulseGlowPurple 2s infinite; }
         @keyframes pulseGlowPurple {
             0%, 100% { box-shadow: 0 0 5px rgba(168, 85, 247, 0.4); border-color: rgba(168, 85, 247, 0.8); }
@@ -110,7 +109,6 @@
                 <button onclick="resetFilters()" class="bg-zinc-950 hover:bg-zinc-800 text-zinc-300 hover:text-amber-400 border border-zinc-800 px-3 py-2 rounded-lg text-xs transition font-cinzel">Сбросить всё</button>
             </div>
 
-            <!-- [ИЗМЕНЕНИЕ: удален фильтр по ритуалу из сетки фильтров] -->
             <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 pt-3 border-t border-zinc-800 text-xs">
                 <div>
                     <label class="block text-zinc-400 font-cinzel mb-1">Круг / Уровень</label>
@@ -183,7 +181,6 @@
         </div>
 
         <!-- Quick Tabs -->
-        <!-- [ИЗМЕНЕНИЕ: для чародея скрыты вкладки подготовки, остаются только "Все" и круги заклинаний] -->
         <div id="quickTabsContainer" class="flex items-center gap-1.5 overflow-x-auto pb-2 border-b border-zinc-800">
             <button onclick="switchTab('all')" id="tab-btn-all" class="tab-btn px-3.5 py-2 rounded-lg font-cinzel text-xs font-semibold whitespace-nowrap transition bg-amber-500/20 text-amber-400 border border-amber-500/50 shadow">
                 📚 Все (<span id="count-all">0</span>)
@@ -350,6 +347,7 @@
         </div>
     </div>
 
+    <!-- [ИЗМЕНЕНИЕ: исправлена форма модального окна добавления/редактирования с добавлением всех недостающих полей] -->
     <div id="addModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
         <div class="bg-zinc-900 border border-zinc-700 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 md:p-8 shadow-2xl relative">
             <button onclick="closeAddModal()" class="absolute top-4 right-4 text-zinc-400 hover:text-white text-2xl font-bold bg-zinc-800 hover:bg-zinc-700 w-9 h-9 rounded-full flex items-center justify-center transition">✕</button>
@@ -391,6 +389,32 @@
                         <label class="block text-zinc-300 font-cinzel mb-1 text-sm">Дистанция</label>
                         <input type="text" id="addDistance" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3.5 py-2.5 text-zinc-200" value="60 футов">
                     </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-zinc-300 font-cinzel mb-1 text-sm">Длительность</label>
+                        <input type="text" id="addDuration" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3.5 py-2.5 text-zinc-200" value="Мгновенная">
+                    </div>
+                    <div>
+                        <label class="block text-zinc-300 font-cinzel mb-1 text-sm">Концентрация</label>
+                        <select id="addConcentration" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3.5 py-2.5 text-zinc-200">
+                            <option value="Не требуется">Не требуется</option>
+                            <option value="Требуется">Требуется</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-zinc-300 font-cinzel mb-1 text-sm">Ритуал</label>
+                        <select id="addRitual" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3.5 py-2.5 text-zinc-200">
+                            <option value="Не ритуал">Не ритуал</option>
+                            <option value="Ритуал">Ритуал</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="bg-zinc-950 p-3 rounded-xl border border-zinc-800 flex items-center gap-6">
+                    <span class="text-sm font-cinzel text-zinc-300">Компоненты:</span>
+                    <label class="flex items-center gap-2 cursor-pointer text-sm text-zinc-200"><input type="checkbox" id="compV" checked class="accent-amber-500 w-4 h-4"> Вербальный (В)</label>
+                    <label class="flex items-center gap-2 cursor-pointer text-sm text-zinc-200"><input type="checkbox" id="compS" checked class="accent-amber-500 w-4 h-4"> Соматический (С)</label>
+                    <label class="flex items-center gap-2 cursor-pointer text-sm text-zinc-200"><input type="checkbox" id="compM" class="accent-amber-500 w-4 h-4"> Материальный (М)</label>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
@@ -467,7 +491,6 @@
             if (activeChar === 'sorcerer') {
                 bodyRoot.className = "min-h-screen flex flex-col justify-between selection:bg-purple-500 selection:text-black";
                 siteTitle.className = "text-2xl md:text-3xl font-bold text-purple-400 purple-glow tracking-wider";
-                // [ИЗМЕНЕНИЕ: скрываем вкладки подготовленных/неподготовленных для чародея]
                 if (preparedTabsGroup) preparedTabsGroup.classList.add('hidden');
                 if (currentTab === 'prepared' || currentTab === 'not_prepared') {
                     currentTab = 'all';
@@ -475,7 +498,6 @@
             } else {
                 bodyRoot.className = "min-h-screen flex flex-col justify-between selection:bg-amber-500 selection:text-black";
                 siteTitle.className = "text-2xl md:text-3xl font-bold text-amber-400 gold-glow tracking-wider";
-                // [ИЗМЕНЕНИЕ: показываем вкладки для жреца]
                 if (preparedTabsGroup) preparedTabsGroup.classList.remove('hidden');
             }
 
@@ -806,7 +828,6 @@
                 if (comps.m) compStr.push('М');
                 const compBadge = compStr.length > 0 ? compStr.join(', ') : '—';
 
-                // [ИЗМЕНЕНИЕ: стилизация карточек заклинаний — фиолетовая для чародея, золотая для жреца]
                 let cardStyle = 'border-zinc-800 bg-zinc-900/95';
                 if (activeChar === 'illia') {
                     if (isPrepared) cardStyle = 'border-amber-500/40 bg-gradient-to-b from-amber-500/5 to-zinc-900';
@@ -814,7 +835,6 @@
                         cardStyle = 'border-amber-400 bg-gradient-to-br from-amber-500/10 via-zinc-900 to-zinc-900 shadow-lg cost-glow';
                     }
                 } else {
-                    // Чародей Идалин (фиолетовая тема)
                     cardStyle = 'border-purple-900/60 bg-gradient-to-b from-purple-500/5 to-zinc-900';
                     if (hasCost) {
                         cardStyle = 'border-purple-400 bg-gradient-to-br from-purple-500/15 via-zinc-900 to-zinc-900 shadow-lg cost-glow-purple';
@@ -840,7 +860,6 @@
                     `;
                 }
 
-                // Кнопка подготовки отображается только для Жреца
                 let prepButtonHTML = '';
                 if (activeChar === 'illia') {
                     prepButtonHTML = `
@@ -975,6 +994,7 @@
             document.getElementById('addSpellForm').reset();
             document.getElementById('compV').checked = true;
             document.getElementById('compS').checked = true;
+            document.getElementById('compM').checked = false;
             document.getElementById('addModal').classList.remove('hidden');
         }
 
