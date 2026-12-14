@@ -1,0 +1,121 @@
+{
+  "illia": {
+    "spells": [
+      {
+        "circle": "Заговор",
+        "name": "Священное пламя",
+        "school": "Воплощение",
+        "time_exact": "1 действие",
+        "distance": "60 футов",
+        "duration": "Мгновенная",
+        "duration_time": "",
+        "concentration": "Не требуется",
+        "ritual": "Не ритуал",
+        "components": {
+          "v": true,
+          "s": true,
+          "m": false
+        },
+        "material": "нет",
+        "material_cost": 0,
+        "mat_status": "planned",
+        "prepared": "Да",
+        "effect": "Вы произносите божественное слово и исторгаете из себя обжигающее сияние. Каждое существо по вашему выбору, которое вы можете видеть в пределах дистанции, должно преуспеть в спасброске Ловкости, иначе оно получает 1к8 урона лучистым светом. Существо не получает преимуществ от укрытия от этого спасброска.",
+        "url": "https://dnd.su/spells/323-sacred-flame/"
+      },
+      {
+        "circle": "Заговор",
+        "name": "Вспышка мечей",
+        "school": "Вызов",
+        "time_exact": "1 действие",
+        "distance": "На себя (5-футовый радиус)",
+        "duration": "Мгновенная",
+        "duration_time": "",
+        "concentration": "Не требуется",
+        "ritual": "Не ритуал",
+        "components": {
+          "v": true,
+          "s": false,
+          "m": false
+        },
+        "material": "нет",
+        "material_cost": 0,
+        "mat_status": "planned",
+        "prepared": "Да",
+        "effect": "Вы на мгновение создаёте круг из вращающихся вокруг вас призрачных лезвий. Все остальные существа в пределах 5 футов от вас должны совершить спасбросок Ловкости. Существо получает 1к6 урона силовым полем при провале.",
+        "url": "https://dnd.su/spells/3909-sword-burst/"
+      },
+      {
+        "circle": "Заговор",
+        "name": "Слово сияния",
+        "school": "Воплощение",
+        "time_exact": "1 действие",
+        "distance": "5 футов",
+        "duration": "Мгновенная",
+        "duration_time": "",
+        "concentration": "Не требуется",
+        "ritual": "Не ритуал",
+        "components": {
+          "v": true,
+          "s": true,
+          "m": true
+        },
+        "material": "щепотка порошкообразного серебра",
+        "material_cost": 0,
+        "mat_status": "planned",
+        "prepared": "Да",
+        "effect": "Вы произносите божественное слово, вызывая вспышку излучения. Существа на ваш выбор в пределах 5 футов должны преуспеть в спасброске Выносливости или получить 1к6 урона лучистым светом.",
+        "url": "https://dnd.su/spells/3313-word-of-radiance/"
+      },
+      {
+        "circle": "Заговор",
+        "name": "Уход за умирающим",
+        "school": "Некромантия",
+        "time_exact": "1 действие",
+        "distance": "Касание",
+        "duration": "Мгновенная",
+        "duration_time": "",
+        "concentration": "Не требуется",
+        "ritual": "Не ритуал",
+        "components": {
+          "v": true,
+          "s": true,
+          "m": false
+        },
+        "material": "нет",
+        "material_cost": 0,
+        "mat_status": "planned",
+        "prepared": "Да",
+        "effect": "Вы касаетесь живого существа, у которого 0 хитов. Оно становится стабилизированным. Это заклинание не оказывает никакого эффекта на нежить или конструкт.",
+        "url": "https://dnd.su/spells/312-spare-the-dying/"
+      },
+      {
+        "circle": "Заговор",
+        "name": "Сопротивление",
+        "school": "Воплощение",
+        "time_exact": "1 действие",
+        "distance": "60 футов",
+        "duration": "Концентрация",
+        "duration_time": "до 1 минуты",
+        "concentration": "Требуется",
+        "ritual": "Не ритуал",
+        "components": {
+          "v": true,
+          "s": true,
+          "m": true
+        },
+        "material": "миниатюрный плащ",
+        "material_cost": 0,
+        "mat_status": "planned",
+        "prepared": "Да",
+        "effect": "Вы касаетесь одного согласного существа. Пока заклинание активно, цель может один раз бросить к4 и добавить выпавшее число к одному спасброску по своему выбору.",
+        "url": "https://dnd.su/spells/281-resistance/"
+      }
+    ],
+    "inventory": []
+  },
+  "sorcerer": {
+    "spells": [],
+    "inventory": []
+  }
+}
