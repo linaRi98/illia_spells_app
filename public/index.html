@@ -80,6 +80,17 @@
                     <button onclick="switchChar('sorcerer')" id="charBtnSorcerer" class="px-3 py-1.5 rounded-md text-xs font-cinzel font-bold transition">Чародей Идалин</button>
                 </div>
 
+                <!-- Admin Export / Import buttons -->
+                <div id="adminDataControls" class="hidden items-center gap-2">
+                    <button onclick="exportData()" class="bg-zinc-800 hover:bg-zinc-700 text-amber-300 border border-amber-500/40 font-cinzel font-bold px-3 py-2 rounded-lg shadow transition text-xs flex items-center gap-1">
+                        📥 Экспорт
+                    </button>
+                    <label class="bg-zinc-800 hover:bg-zinc-700 text-amber-300 border border-amber-500/40 font-cinzel font-bold px-3 py-2 rounded-lg shadow transition text-xs flex items-center gap-1 cursor-pointer">
+                        📤 Импорт
+                        <input type="file" id="importFile" accept=".json" onchange="importData(event)" class="hidden">
+                    </label>
+                </div>
+
                 <button onclick="openMaterialsModal()" class="bg-zinc-800 hover:bg-zinc-700 text-amber-300 border border-amber-500/40 font-cinzel font-bold px-3 py-2 rounded-lg shadow transition flex items-center gap-1.5 text-xs">
                     <span>💎</span> Компоненты (<span id="goldMaterialsCount">0</span>)
                 </button>
@@ -156,7 +167,7 @@
                         <option value="1 действие">1 действие</option>
                         <option value="1 бонусное действие">Бонусное действие</option>
                         <option value="1 реакция">Реакция</option>
-                        <option value="1 минута">какое-то время</option>
+                        <option value="1 минута">1 минута+</option>
                     </select>
                 </div>
                 <div>
@@ -249,7 +260,6 @@
                         <p class="text-xs text-zinc-400 font-cinzel tracking-wider">Артефакты, еда и запланированные приобретения</p>
                     </div>
                 </div>
-                <!-- Кнопка добавления в рюкзак теперь доступна всем игрокам -->
                 <button id="addInventoryBtn" onclick="openAddInventoryModal()" class="bg-amber-600 hover:bg-amber-500 text-black font-cinzel font-bold px-3.5 py-2 rounded-lg text-xs transition">+ Предмет</button>
             </div>
             <div class="flex items-center gap-2 mb-6 border-b border-zinc-800 pb-3">
@@ -412,6 +422,12 @@
                         </select>
                     </div>
                     <div>
+                        <label class="block text-zinc-300 font-cinzel mb-1 text-sm">Время концентрации / длительности</label>
+                        <input type="text" id="addDurationTime" placeholder="например: до 1 минуты, 8 часов" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3.5 py-2.5 text-zinc-200">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-1 gap-4">
+                    <div>
                         <label class="block text-zinc-300 font-cinzel mb-1 text-sm">Ритуал</label>
                         <select id="addRitual" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3.5 py-2.5 text-zinc-200">
                             <option value="Не ритуал">Не ритуал</option>
@@ -496,6 +512,7 @@
             const bodyRoot = document.getElementById('bodyRoot');
             const siteTitle = document.getElementById('siteTitle');
             const preparedTabsGroup = document.getElementById('preparedTabsGroup');
+            const adminDataControls = document.getElementById('adminDataControls');
 
             if (activeChar === 'sorcerer') {
                 bodyRoot.className = "min-h-screen flex flex-col justify-between selection:bg-purple-500 selection:text-black";
@@ -513,9 +530,13 @@
             if (userRole === 'admin') {
                 document.getElementById('charSwitcherContainer').classList.remove('hidden');
                 document.getElementById('addSpellBtn').classList.remove('hidden');
+                adminDataControls.classList.remove('hidden');
+                adminDataControls.classList.add('flex');
             } else {
                 document.getElementById('charSwitcherContainer').classList.add('hidden');
                 document.getElementById('addSpellBtn').classList.add('hidden');
+                adminDataControls.classList.add('hidden');
+                adminDataControls.classList.remove('flex');
             }
 
             const metamagicBtn = document.getElementById('metamagicBtn');
@@ -542,6 +563,38 @@
             if (allowedChar && allowedChar !== charType) return;
             activeChar = charType;
             updateUIRole();
+        }
+
+        function exportData() {
+            window.open('/api/export-data', '_blank');
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const json = JSON.parse(e.target.result);
+                    fetch('/api/import-data', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(json)
+                    })
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.success) {
+                            alert('Данные успешно импортированы!');
+                        } else {
+                            alert('Ошибка: ' + data.message);
+                        }
+                    });
+                } catch(err) {
+                    alert('Неверный формат JSON файла!');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
         }
 
         socket.on('init_data', (data) => {
@@ -603,7 +656,7 @@
                 btn.className = "bp-tab-btn px-4 py-2 rounded-lg font-cinzel text-sm font-semibold transition bg-zinc-900 text-zinc-400 border border-zinc-800";
             });
             let activeColorClass = activeChar === 'sorcerer' ? "bg-purple-500/20 text-purple-300 border border-purple-500/50" : "bg-amber-500/20 text-amber-400 border border-amber-500/50";
-            if (bpTab === 'planned') activeColorClass = "bg-blue-950/60 text-blue-300 border-blue-600/50";
+            if (bpTab === 'planned') activeColorClass = "bg-blue-950/60 text-blue-300 border border-blue-600/50";
 
             const activeBtn = document.getElementById(`bp-tab-${bpTab}`);
             if (activeBtn) {
@@ -876,6 +929,8 @@
                 card.className = `border rounded-xl p-6 shadow-xl flex flex-col justify-between transition hover:border-amber-400 cursor-pointer relative group ${cardStyle}`;
                 card.onclick = () => openModal(origIndex);
 
+                let concBadgeText = spell.concentration === 'Требуется' ? (spell.duration_time ? `⏳ ${spell.duration_time}` : '⏳ Концентрация') : '';
+
                 card.innerHTML = `
                     <div>
                         <div class="flex items-start justify-between gap-3 mb-3">
@@ -891,7 +946,7 @@
                             ${spell.school ? `<span class="bg-zinc-950 px-2.5 py-1 rounded-md border border-zinc-800">🔮 ${spell.school}</span>` : ''}
                             ${spell.time_exact ? `<span class="bg-zinc-950 px-2.5 py-1 rounded-md border border-zinc-800">⏱️ ${spell.time_exact}</span>` : ''}
                             ${spell.distance ? `<span class="bg-zinc-950 px-2.5 py-1 rounded-md border border-zinc-800">📍 ${spell.distance}</span>` : ''}
-                            ${spell.concentration === 'Требуется' ? `<span class="bg-amber-950/40 text-amber-300 px-2.5 py-1 rounded-md border border-amber-900/50">⏳ Концентрация</span>` : ''}
+                            ${concBadgeText ? `<span class="bg-amber-950/40 text-amber-300 px-2.5 py-1 rounded-md border border-amber-900/50">${concBadgeText}</span>` : ''}
                             ${spell.ritual === 'Ритуал' ? `<span class="bg-purple-950/40 text-purple-300 px-2.5 py-1 rounded-md border border-purple-900/50">📜 Ритуал</span>` : ''}
                         </div>
 
@@ -946,6 +1001,11 @@
                 `;
             }
 
+            let durationDisplay = spell.duration || '—';
+            if (spell.duration_time) {
+                durationDisplay += ` (${spell.duration_time})`;
+            }
+
             modalContent.innerHTML = `
                 <div class="space-y-5">
                     <div class="flex items-center justify-between border-b border-zinc-800 pb-4">
@@ -964,7 +1024,7 @@
                         <div><strong class="text-zinc-400 font-cinzel block text-xs mb-0.5">Компоненты (В, С, М):</strong> <span class="text-amber-300 font-bold">${comps.v ? 'В ' : ''}${comps.s ? 'С ' : ''}${comps.m ? 'М' : ''}</span></div>
                         <div><strong class="text-zinc-400 font-cinzel block text-xs mb-0.5">Время каста:</strong> <span class="text-zinc-100 font-medium">${spell.time_exact || '—'}</span></div>
                         <div><strong class="text-zinc-400 font-cinzel block text-xs mb-0.5">Дистанция:</strong> <span class="text-zinc-100 font-medium">${spell.distance || '—'}</span></div>
-                        <div><strong class="text-zinc-400 font-cinzel block text-xs mb-0.5">Длительность:</strong> <span class="text-zinc-100 font-medium">${spell.duration || '—'}</span></div>
+                        <div><strong class="text-zinc-400 font-cinzel block text-xs mb-0.5">Длительность:</strong> <span class="text-zinc-100 font-medium">${durationDisplay}</span></div>
                         <div><strong class="text-zinc-400 font-cinzel block text-xs mb-0.5">Концентрация:</strong> <span class="text-zinc-100 font-medium">${spell.concentration || '—'}</span></div>
                         <div><strong class="text-zinc-400 font-cinzel block text-xs mb-0.5">Ритуал:</strong> <span class="text-zinc-100 font-medium">${spell.ritual || '—'}</span></div>
                         <div class="col-span-2 md:col-span-3 pt-2 border-t border-zinc-800/80">
@@ -1016,6 +1076,7 @@
             document.getElementById('addTime').value = spell.time_exact || '';
             document.getElementById('addDistance').value = spell.distance || '';
             document.getElementById('addDuration').value = spell.duration || '';
+            document.getElementById('addDurationTime').value = spell.duration_time || '';
             document.getElementById('addConcentration').value = spell.concentration || 'Не требуется';
             document.getElementById('addRitual').value = spell.ritual || 'Не ритуал';
             
@@ -1048,6 +1109,7 @@
                 time_exact: document.getElementById('addTime').value.trim() || '1 действие',
                 distance: document.getElementById('addDistance').value.trim() || 'Касание',
                 duration: document.getElementById('addDuration').value.trim() || 'Мгновенная',
+                duration_time: document.getElementById('addDurationTime').value.trim(),
                 concentration: document.getElementById('addConcentration').value,
                 ritual: document.getElementById('addRitual').value,
                 components: {
