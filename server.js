@@ -11,51 +11,49 @@ const io = new Server(server);
 const PORT = process.env.PORT || 3000;
 const DATA_FILE = path.join(__dirname, 'data.json');
 
-// Статические файлы из папки public
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Начальные данные по умолчанию (если файла еще нет)
 let allData = {
     illia: { spells: [], inventory: [] },
     sorcerer: { spells: [], inventory: [] }
 };
 
-// Функция загрузки данных с диска
 function loadData() {
     if (fs.existsSync(DATA_FILE)) {
         try {
             const rawData = fs.readFileSync(DATA_FILE, 'utf8');
-            allData = JSON.parse(rawData);
-            console.log('📦 Данные успешно загружены из файла data.json');
+            const savedData = JSON.parse(rawData);
+            
+            // Интеллектуальное слияние: сохраняем пользовательские изменения и новые заклинания
+            ['illia', 'sorcerer'].forEach(char => {
+                if (savedData[char]) {
+                    allData[char].inventory = savedData[char].inventory || [];
+                    if (savedData[char].spells) {
+                        allData[char].spells = savedData[char].spells;
+                    }
+                }
+            });
+            console.log('📦 Данные успешно загружены и синхронизированы из data.json');
         } catch (e) {
-            console.error('⚠️ Ошибка чтения data.json, используются дефолтные данные:', e);
+            console.error('⚠️ Ошибка чтения data.json:', e);
         }
-    } else {
-        console.log('ℹ️ Файл data.json не найден, создаем новый при первом сохранении.');
     }
 }
 
-// Функция сохранения данных на диск
 function saveData() {
     try {
         fs.writeFileSync(DATA_FILE, JSON.stringify(allData, null, 2), 'utf8');
-        console.log('💾 Данные успешно сохранены на диск.');
     } catch (e) {
         console.error('❌ Ошибка сохранения data.json:', e);
     }
 }
 
-// Загружаем данные при старте сервера
 loadData();
 
-// Обработка подключений Socket.IO
 io.on('connection', (socket) => {
     console.log('✨ Пользователь подключен');
-
-    // Отправляем текущие данные при подключении
     socket.emit('init_data', allData);
 
-    // Переключение статуса подготовки (Жрец)
     socket.on('toggle_prepared', ({ charType, index }) => {
         if (allData[charType] && allData[charType].spells[index]) {
             const current = allData[charType].spells[index].prepared;
@@ -65,7 +63,6 @@ io.on('connection', (socket) => {
         }
     });
 
-    // Изменение статуса материального компонента
     socket.on('update_mat_status', ({ charType, index, status }) => {
         if (allData[charType] && allData[charType].spells[index]) {
             allData[charType].spells[index].mat_status = status;
@@ -74,7 +71,6 @@ io.on('connection', (socket) => {
         }
     });
 
-    // Добавление / Редактирование заклинания (требует пароль администратора)
     socket.on('save_spell', ({ charType, index, spellData, password }) => {
         if (password !== '42') {
             socket.emit('auth_error', 'Неверный пароль администратора!');
@@ -84,21 +80,24 @@ io.on('connection', (socket) => {
         if (!allData[charType]) return;
 
         if (index !== null && index !== undefined && allData[charType].spells[index]) {
-            // Редактирование существующего (сохраняем старый статус подготовки/компонентов если не переданы)
             const oldSpell = allData[charType].spells[index];
             spellData.prepared = spellData.prepared || oldSpell.prepared;
             spellData.mat_status = spellData.mat_status || oldSpell.mat_status;
             allData[charType].spells[index] = spellData;
         } else {
-            // Добавление нового
-            allData[charType].spells.push(spellData);
+            // Проверяем по названию, чтобы не дублировать
+            const existingIndex = allData[charType].spells.findIndex(s => s.name.toLowerCase() === spellData.name.toLowerCase());
+            if (existingIndex !== -1) {
+                allData[charType].spells[existingIndex] = spellData;
+            } else {
+                allData[charType].spells.push(spellData);
+            }
         }
 
         saveData();
         io.emit('update_data', allData);
     });
 
-    // Удаление заклинания
     socket.on('delete_spell', ({ charType, index, password }) => {
         if (password !== '42') {
             socket.emit('auth_error', 'Неверный пароль администратора!');
@@ -112,12 +111,8 @@ io.on('connection', (socket) => {
         }
     });
 
-    // Добавление предмета в рюкзак
-    socket.on('add_inventory_item', ({ charType, item, password }) => {
-        if (password !== '42') {
-            socket.emit('auth_error', 'Неверный пароль администратора!');
-            return;
-        }
+    // Каждый игрок может свободно управлять своим рюкзаком
+    socket.on('add_inventory_item', ({ charType, item }) => {
         if (allData[charType]) {
             allData[charType].inventory.push(item);
             saveData();
@@ -125,12 +120,7 @@ io.on('connection', (socket) => {
         }
     });
 
-    // Удаление предмета из рюкзака
-    socket.on('delete_inventory_item', ({ charType, index, password }) => {
-        if (password !== '42') {
-            socket.emit('auth_error', 'Неверный пароль администратора!');
-            return;
-        }
+    socket.on('delete_inventory_item', ({ charType, index }) => {
         if (allData[charType] && allData[charType].inventory[index]) {
             allData[charType].inventory.splice(index, 1);
             saveData();
