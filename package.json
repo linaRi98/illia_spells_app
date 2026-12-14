@@ -1,7 +1,7 @@
 {
   "name": "illia-spells-app",
   "version": "1.0.0",
-  "description": "D&D Spells Realtime App for Illia",
+  "description": "D&D Spells Realtime App for Diana",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
