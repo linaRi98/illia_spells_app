@@ -11,9 +11,10 @@ const io = new Server(server);
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.json());
 
-const DATA_FILE = path.join(__dirname, 'spells_data.json');
+const ILLIA_FILE = path.join(__dirname, 'spells_illia.json');
+const SORCERER_FILE = path.join(__dirname, 'spells_sorcerer.json');
 
-let spellsData = [
+let illiaSpells = [
   {
     "circle": "Заговор",
     "name": "Священное пламя",
@@ -34,94 +35,102 @@ let spellsData = [
   {
     "circle": "3 круг",
     "name": "Возрождение (Revivify)",
-    "effect": "Эффект: Вы возвращаете к жизни существа, которое умерло не более 1 минуты назад. Существо возвращается к жизни с 1 хитом.",
+    "effect": "Эффект: Вы возвращаете к жизни существа, которое умерло не более 1 минуты назад.",
     "prepared": "Да",
     "time_exact": "1 час",
     "distance": "Касание",
     "duration": "Мгновенная",
     "components": { "v": true, "s": true, "m": true },
-    "material": "алмазы стоимостью не менее 500 зм, которые расходуются заклинанием",
+    "material": "алмазы стоимостью не менее 500 зм",
     "material_cost": 500,
     "mat_status": "planned",
     "concentration": "Не требуется",
     "ritual": "Не ритуал",
     "school": "Воссоздание",
     "url": "https://dnd.su/spells/revivify/"
-  },
-  {
-    "circle": "3 круг",
-    "name": "Духовные стражи",
-    "effect": "Эффект: Вы призываете вокруг себя парящих духов, защищающих вас. Враги рядом получают урон.",
-    "prepared": "Да",
-    "time_exact": "1 действие",
-    "distance": "На себя (15-футовый радиус)",
-    "duration": "Концентрация, до 10 мин.",
-    "components": { "v": true, "s": true, "m": true },
-    "material": "священный символ",
-    "material_cost": 0,
-    "mat_status": "none",
-    "concentration": "Требуется",
-    "ritual": "Не ритуал",
-    "school": "Вызов",
-    "url": "https://dnd.su/spells/172-spirit-guardians/"
   }
 ];
 
-if (fs.existsSync(DATA_FILE)) {
-    try {
-        const content = fs.readFileSync(DATA_FILE, 'utf8');
-        spellsData = JSON.parse(content);
-    } catch(e) {
-        console.error("Error reading data file:", e);
-    }
+let sorcererSpells = [
+  {
+    "circle": "Заговор",
+    "name": "Огненный снаряд",
+    "effect": "Эффект: Вы запускаете в цель сгусток огня.",
+    "prepared": "Да",
+    "time_exact": "1 действие",
+    "distance": "120 футов",
+    "duration": "Мгновенная",
+    "components": { "v": true, "s": true, "m": false },
+    "material": "нет",
+    "material_cost": 0,
+    "mat_status": "none",
+    "concentration": "Не требуется",
+    "ritual": "Не ритуал",
+    "school": "Воплощение",
+    "url": "https://dnd.su/spells/fire-bolt/"
+  }
+];
+
+if (fs.existsSync(ILLIA_FILE)) {
+    try { illiaSpells = JSON.parse(fs.readFileSync(ILLIA_FILE, 'utf8')); } catch(e) {}
+}
+if (fs.existsSync(SORCERER_FILE)) {
+    try { sorcererSpells = JSON.parse(fs.readFileSync(SORCERER_FILE, 'utf8')); } catch(e) {}
 }
 
-function saveData() {
-    fs.writeFileSync(DATA_FILE, JSON.stringify(spellsData, null, 2), 'utf8');
+function saveData(charType) {
+    if (charType === 'illia') {
+        fs.writeFileSync(ILLIA_FILE, JSON.stringify(illiaSpells, null, 2), 'utf8');
+    } else {
+        fs.writeFileSync(SORCERER_FILE, JSON.stringify(sorcererSpells, null, 2), 'utf8');
+    }
 }
 
 io.on('connection', (socket) => {
     console.log('Client connected:', socket.id);
-    socket.emit('init_spells', spellsData);
+    
+    socket.emit('init_data', { illia: illiaSpells, sorcerer: sorcererSpells });
 
-    socket.on('toggle_prepared', (index) => {
-        if (spellsData[index]) {
-            spellsData[index].prepared = spellsData[index].prepared === 'Да' ? 'Нет' : 'Да';
-            saveData();
-            io.emit('update_spells', spellsData);
+    socket.on('toggle_prepared', ({ charType, index }) => {
+        const list = charType === 'illia' ? illiaSpells : sorcererSpells;
+        if (list[index]) {
+            list[index].prepared = list[index].prepared === 'Да' ? 'Нет' : 'Да';
+            saveData(charType);
+            io.emit('update_data', { illia: illiaSpells, sorcerer: sorcererSpells });
         }
     });
 
-    socket.on('update_mat_status', ({ index, status }) => {
-        if (spellsData[index]) {
-            spellsData[index].mat_status = status;
-            saveData();
-            io.emit('update_spells', spellsData);
+    socket.on('update_mat_status', ({ charType, index, status }) => {
+        const list = charType === 'illia' ? illiaSpells : sorcererSpells;
+        if (list[index]) {
+            list[index].mat_status = status;
+            saveData(charType);
+            io.emit('update_data', { illia: illiaSpells, sorcerer: sorcererSpells });
         }
     });
 
-    socket.on('save_spell', ({ index, spellData, password }) => {
+    socket.on('save_spell', ({ charType, index, spellData, password }) => {
         if (password !== '42') {
             socket.emit('auth_error', 'Неверный пароль администратора!');
             return;
         }
-        if (index !== null && index !== undefined && spellsData[index]) {
-            spellsData[index] = spellData;
+        const list = charType === 'illia' ? illiaSpells : sorcererSpells;
+        if (index !== null && index !== undefined && list[index]) {
+            list[index] = spellData;
         } else {
-            spellsData.push(spellData);
+            list.push(spellData);
         }
-        saveData();
-        io.emit('update_spells', spellsData);
+        saveData(charType);
+        io.emit('update_data', { illia: illiaSpells, sorcerer: sorcererSpells });
     });
 
-    socket.on('delete_spell', ({ index, password }) => {
-        if (password !== '42') {
-            return;
-        }
-        if (spellsData[index]) {
-            spellsData.splice(index, 1);
-            saveData();
-            io.emit('update_spells', spellsData);
+    socket.on('delete_spell', ({ charType, index, password }) => {
+        if (password !== '42') return;
+        const list = charType === 'illia' ? illiaSpells : sorcererSpells;
+        if (list[index]) {
+            list.splice(index, 1);
+            saveData(charType);
+            io.emit('update_data', { illia: illiaSpells, sorcerer: sorcererSpells });
         }
     });
 });
