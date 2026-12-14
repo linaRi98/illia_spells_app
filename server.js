@@ -15,8 +15,8 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.json({ limit: '10mb' }));
 
 let allData = {
-    illia: { spells: [], inventory: [] },
-    sorcerer: { spells: [], inventory: [] }
+    illia: { spells: [], inventory: [], slots: {}, sorceryPoints: 0 },
+    sorcerer: { spells: [], inventory: [], slots: {}, sorceryPoints: 0 }
 };
 
 function loadData() {
@@ -26,6 +26,10 @@ function loadData() {
             const parsed = JSON.parse(rawData);
             if (parsed && typeof parsed === 'object') {
                 allData = parsed;
+                if (!allData.illia.slots) allData.illia.slots = {};
+                if (!allData.illia.sorceryPoints) allData.illia.sorceryPoints = 0;
+                if (!allData.sorcerer.slots) allData.sorcerer.slots = {};
+                if (!allData.sorcerer.sorceryPoints) allData.sorcerer.sorceryPoints = 0;
                 console.log('📦 Данные успешно загружены из data.json');
             }
         } catch (e) {
@@ -47,7 +51,6 @@ function saveData() {
 
 loadData();
 
-// Эндпоинты для экспорта и импорта data.json
 app.get('/api/export-data', (req, res) => {
     res.download(DATA_FILE, 'data.json');
 });
@@ -84,6 +87,30 @@ io.on('connection', (socket) => {
     socket.on('update_mat_status', ({ charType, index, status }) => {
         if (allData[charType] && allData[charType].spells[index]) {
             allData[charType].spells[index].mat_status = status;
+            saveData();
+            io.emit('update_data', allData);
+        }
+    });
+
+    socket.on('update_material_owned', ({ charType, index, materialOwned }) => {
+        if (allData[charType] && allData[charType].spells[index]) {
+            allData[charType].spells[index].material_owned = materialOwned;
+            saveData();
+            io.emit('update_data', allData);
+        }
+    });
+
+    socket.on('update_slots', ({ charType, slots }) => {
+        if (allData[charType]) {
+            allData[charType].slots = slots;
+            saveData();
+            io.emit('update_data', allData);
+        }
+    });
+
+    socket.on('update_sorcery_points', ({ charType, points }) => {
+        if (allData[charType]) {
+            allData[charType].sorceryPoints = points;
             saveData();
             io.emit('update_data', allData);
         }
