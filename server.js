@@ -124,7 +124,7 @@ io.on('connection', (socket) => {
 
         if (!allData[charType]) return;
 
-        if (index !== null && index !== undefined && index !== '' && allData[charType].spells[index]) {
+        if (index !== null && index !== undefined && allData[charType].spells[index]) {
             const oldSpell = allData[charType].spells[index];
             spellData.prepared = spellData.prepared || oldSpell.prepared;
             spellData.mat_status = spellData.mat_status || oldSpell.mat_status;
