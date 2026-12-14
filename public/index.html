@@ -449,14 +449,18 @@
                     <label class="flex items-center gap-2 cursor-pointer text-sm text-zinc-200"><input type="checkbox" id="compS" checked class="accent-amber-500 w-4 h-4"> Соматический (С)</label>
                     <label class="flex items-center gap-2 cursor-pointer text-sm text-zinc-200"><input type="checkbox" id="compM" class="accent-amber-500 w-4 h-4"> Материальный (М)</label>
                 </div>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
                         <label class="block text-zinc-300 font-cinzel mb-1 text-sm">Материалы</label>
                         <input type="text" id="addMaterial" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3.5 py-2.5 text-zinc-200" value="нет">
                     </div>
                     <div>
-                        <label class="block text-zinc-300 font-cinzel mb-1 text-sm">Стоимость (зм)</label>
-                        <input type="number" id="addMaterialCost" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3.5 py-2.5 text-zinc-200" value="0">
+                        <label class="block text-zinc-300 font-cinzel mb-1 text-sm">Стоимость (требуется)</label>
+                        <input type="number" id="addMaterialCost" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3.5 py-2.5 text-zinc-200" value="0" placeholder="в зм">
+                    </div>
+                    <div>
+                        <label class="block text-zinc-300 font-cinzel mb-1 text-sm">В наличии (куплено/есть)</label>
+                        <input type="text" id="addMaterialOwned" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3.5 py-2.5 text-zinc-200" placeholder="например: 2 шт, 100/500 зм">
                     </div>
                 </div>
                 <div>
@@ -785,6 +789,7 @@
             filteredSpells.forEach(s => {
                 const cost = Number(s.material_cost) || 0;
                 const matStatus = s.mat_status || 'planned';
+                const owned = s.material_owned || 'нет';
                 let statusColor = 'bg-amber-950/85 text-amber-300 border-amber-600/60';
                 if (matStatus === 'bought') statusColor = 'bg-emerald-950/85 text-emerald-300 border-emerald-600/60';
                 if (matStatus === 'postponed') statusColor = 'bg-zinc-800 text-zinc-400 border-zinc-700';
@@ -798,7 +803,10 @@
                             <h4 class="text-base font-bold text-zinc-100 font-cinzel">${s.name}</h4>
                         </div>
                         <p class="text-xs text-zinc-300"><strong class="text-amber-400">Компонент:</strong> ${s.material}</p>
-                        <p class="text-xs text-amber-400 font-bold mt-1">💰 Стоимость: ${cost} зм</p>
+                        <div class="flex items-center gap-3 mt-1 text-xs">
+                            <span class="text-amber-400 font-bold">💰 Требуется: ${cost} зм</span>
+                            <span class="text-emerald-400 font-bold">📦 В наличии: ${owned}</span>
+                        </div>
                     </div>
                     <select onchange="updateMatStatusById(${s.origIndex}, this.value)" class="bg-zinc-900 border ${statusColor} rounded-lg px-3 py-1.5 text-xs font-cinzel font-semibold focus:outline-none cursor-pointer transition">
                         <option value="planned" ${matStatus === 'planned' ? 'selected' : ''}>⏳ Запланировано</option>
@@ -907,6 +915,7 @@
                 const cost = Number(spell.material_cost) || 0;
                 const hasCost = cost > 0;
                 const matStatus = spell.mat_status || 'none';
+                const owned = spell.material_owned || '';
                 
                 const comps = spell.components || { v: true, s: true, m: false };
                 let compStr = [];
@@ -918,31 +927,37 @@
                 let cardStyle = 'border-zinc-800 bg-zinc-900/95';
                 if (activeChar === 'illia') {
                     if (isPrepared) cardStyle = 'border-amber-500/40 bg-gradient-to-b from-amber-500/5 to-zinc-900';
-                    if (hasCost) {
+                    if (hasCost || owned) {
                         cardStyle = 'border-amber-400 bg-gradient-to-br from-amber-500/10 via-zinc-900 to-zinc-900 shadow-lg cost-glow';
                     }
                 } else {
                     cardStyle = 'border-purple-900/60 bg-gradient-to-b from-purple-500/5 to-zinc-900';
-                    if (hasCost) {
+                    if (hasCost || owned) {
                         cardStyle = 'border-purple-400 bg-gradient-to-br from-purple-500/15 via-zinc-900 to-zinc-900 shadow-lg cost-glow-purple';
                     }
                 }
 
                 let statusBadgeHTML = '';
-                if (hasCost) {
+                if (hasCost || owned) {
                     let statusColor = 'bg-amber-950/80 text-amber-300 border-amber-600/60';
                     if (matStatus === 'bought') statusColor = 'bg-emerald-950/80 text-emerald-300 border-emerald-600/60';
                     else if (matStatus === 'planned') statusColor = 'bg-blue-950/80 text-blue-300 border-blue-600/60';
                     else if (matStatus === 'postponed') statusColor = 'bg-zinc-800 text-zinc-400 border-zinc-700';
 
                     statusBadgeHTML = `
-                        <div class="flex items-center gap-1 mt-2.5 pt-2 border-t border-zinc-800/80 text-xs" onclick="event.stopPropagation()">
-                            <span class="font-bold text-amber-400 animate-pulse">💰 Компонент (${cost} зм):</span>
-                            <select onchange="updateMatStatus(${origIndex}, this.value, event)" class="bg-zinc-950 border ${statusColor} rounded px-2 py-1 text-xs font-cinzel font-semibold focus:outline-none cursor-pointer transition">
-                                <option value="planned" ${matStatus === 'planned' ? 'selected' : ''}>⏳ Запланировано</option>
-                                <option value="bought" ${matStatus === 'bought' ? 'selected' : ''}>✅ Куплено</option>
-                                <option value="postponed" ${matStatus === 'postponed' ? 'selected' : ''}>⏸️ Отложено</option>
-                            </select>
+                        <div class="mt-2.5 pt-2 border-t border-zinc-800/80 text-xs flex flex-col gap-1.5" onclick="event.stopPropagation()">
+                            <div class="flex items-center justify-between">
+                                ${cost > 0 ? `<span class="font-bold text-amber-400">💰 Требуется: ${cost} зм</span>` : '<span></span>'}
+                                ${owned ? `<span class="font-bold text-emerald-400">📦 В наличии: ${owned}</span>` : ''}
+                            </div>
+                            <div class="flex items-center gap-1 justify-between">
+                                <span class="text-zinc-400 text-[11px]">Статус закупки:</span>
+                                <select onchange="updateMatStatus(${origIndex}, this.value, event)" class="bg-zinc-950 border ${statusColor} rounded px-2 py-1 text-xs font-cinzel font-semibold focus:outline-none cursor-pointer transition">
+                                    <option value="planned" ${matStatus === 'planned' ? 'selected' : ''}>⏳ Запланировано</option>
+                                    <option value="bought" ${matStatus === 'bought' ? 'selected' : ''}>✅ Куплено</option>
+                                    <option value="postponed" ${matStatus === 'postponed' ? 'selected' : ''}>⏸️ Отложено</option>
+                                </select>
+                            </div>
                         </div>
                     `;
                 }
@@ -1001,6 +1016,7 @@
             const modalContent = document.getElementById('modalContent');
             const cost = Number(spell.material_cost) || 0;
             const matStatus = spell.mat_status || 'none';
+            const owned = spell.material_owned || '';
             const comps = spell.components || { v: true, s: true, m: false };
             
             let adminEditBtn = userRole === 'admin' ? `<button onclick="openEditModal(${index})" class="px-3.5 py-2 rounded-lg text-xs font-cinzel bg-zinc-800 hover:bg-zinc-700 text-amber-300 border border-zinc-700 transition">✏️ Редактировать</button>` : '';
@@ -1016,10 +1032,13 @@
             }
 
             let matModalSection = '';
-            if (cost > 0) {
+            if (cost > 0 || owned) {
                 matModalSection = `
-                    <div class="mt-3 flex items-center justify-between bg-zinc-900 p-3 rounded-lg border border-amber-500/30">
-                        <span class="text-amber-300 font-bold animate-pulse">💰 Стоимость: ${cost} зм</span>
+                    <div class="mt-3 flex flex-col md:flex-row items-start md:items-center justify-between bg-zinc-900 p-3.5 rounded-lg border border-amber-500/30 gap-3">
+                        <div class="flex flex-wrap gap-4 text-xs">
+                            ${cost > 0 ? `<span class="text-amber-300 font-bold">💰 Требуется: ${cost} зм</span>` : ''}
+                            ${owned ? `<span class="text-emerald-300 font-bold">📦 В наличии: ${owned}</span>` : ''}
+                        </div>
                         <div class="flex items-center gap-2">
                             <span class="text-xs text-zinc-400">Статус:</span>
                             <select onchange="updateMatStatus(${index}, this.value, event); openModal(${index});" class="bg-zinc-950 border border-zinc-700 rounded px-2.5 py-1 text-xs font-cinzel font-semibold text-amber-300 focus:outline-none">
@@ -1130,6 +1149,7 @@
 
             document.getElementById('addMaterial').value = spell.material || 'нет';
             document.getElementById('addMaterialCost').value = spell.material_cost || 0;
+            document.getElementById('addMaterialOwned').value = spell.material_owned || '';
             document.getElementById('addUrl').value = spell.url || '';
             document.getElementById('addEffect').value = spell.effect || '';
 
@@ -1168,6 +1188,7 @@
                 },
                 material: document.getElementById('addMaterial').value.trim() || 'нет',
                 material_cost: Number(document.getElementById('addMaterialCost').value) || 0,
+                material_owned: document.getElementById('addMaterialOwned').value.trim(),
                 mat_status: editIdx !== '' ? (spells[editIdx].mat_status || 'planned') : 'planned',
                 prepared: editIdx !== '' ? spells[editIdx].prepared : 'Да',
                 effect: document.getElementById('addEffect').value.trim(),
