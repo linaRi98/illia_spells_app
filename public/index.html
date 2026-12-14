@@ -80,7 +80,6 @@
                     <button onclick="switchChar('sorcerer')" id="charBtnSorcerer" class="px-3 py-1.5 rounded-md text-xs font-cinzel font-bold transition">Чародей Идалин</button>
                 </div>
 
-                <!-- Admin Export / Import buttons -->
                 <div id="adminDataControls" class="hidden items-center gap-2">
                     <button onclick="exportData()" class="bg-zinc-800 hover:bg-zinc-700 text-amber-300 border border-amber-500/40 font-cinzel font-bold px-3 py-2 rounded-lg shadow transition text-xs flex items-center gap-1">
                         📥 Экспорт
@@ -165,9 +164,9 @@
                     <select id="filterTime" onchange="filterSpells()" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-2.5 py-2 text-zinc-200 focus:outline-none focus:border-amber-500">
                         <option value="">Любое</option>
                         <option value="1 действие">1 действие</option>
-                        <option value="1 бонусное действие">Бонусное действие</option>
-                        <option value="1 реакция">Реакция</option>
-                        <option value="1 минута">1 минута+</option>
+                        <option value="Бонусное действие">Бонусное действие</option>
+                        <option value="Реакция">Реакция</option>
+                        <option value="Время">Время (минуты, часы...)</option>
                     </select>
                 </div>
                 <div>
@@ -386,7 +385,7 @@
                         </select>
                     </div>
                 </div>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-zinc-300 font-cinzel mb-1 text-sm">Школа</label>
                         <select id="addSchool" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3.5 py-2.5 text-zinc-200">
@@ -401,19 +400,30 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-zinc-300 font-cinzel mb-1 text-sm">Время каста</label>
-                        <input type="text" id="addTime" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3.5 py-2.5 text-zinc-200" value="1 действие">
+                        <label class="block text-zinc-300 font-cinzel mb-1 text-sm">Время каста (тип)</label>
+                        <select id="addTimeType" onchange="toggleCastTimeInput()" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3.5 py-2.5 text-zinc-200">
+                            <option value="1 действие">1 действие</option>
+                            <option value="Бонусное действие">Бонусное действие</option>
+                            <option value="Реакция">Реакция</option>
+                            <option value="Время">Время (указать ниже)</option>
+                        </select>
                     </div>
+                </div>
+                <div id="customCastTimeContainer" class="hidden">
+                    <label class="block text-zinc-300 font-cinzel mb-1 text-sm">Укажите точное время каста (например: 1 минута, 1 час)</label>
+                    <input type="text" id="addTimeCustom" placeholder="например: 1 минута" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3.5 py-2.5 text-zinc-200">
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-zinc-300 font-cinzel mb-1 text-sm">Дистанция</label>
                         <input type="text" id="addDistance" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3.5 py-2.5 text-zinc-200" value="60 футов">
                     </div>
-                </div>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
                         <label class="block text-zinc-300 font-cinzel mb-1 text-sm">Длительность</label>
                         <input type="text" id="addDuration" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3.5 py-2.5 text-zinc-200" value="Мгновенная">
                     </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
                         <label class="block text-zinc-300 font-cinzel mb-1 text-sm">Концентрация</label>
                         <select id="addConcentration" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3.5 py-2.5 text-zinc-200">
@@ -422,11 +432,9 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-zinc-300 font-cinzel mb-1 text-sm">Время концентрации / длительности</label>
+                        <label class="block text-zinc-300 font-cinzel mb-1 text-sm">Время концентрации</label>
                         <input type="text" id="addDurationTime" placeholder="например: до 1 минуты, 8 часов" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3.5 py-2.5 text-zinc-200">
                     </div>
-                </div>
-                <div class="grid grid-cols-1 md:grid-cols-1 gap-4">
                     <div>
                         <label class="block text-zinc-300 font-cinzel mb-1 text-sm">Ритуал</label>
                         <select id="addRitual" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3.5 py-2.5 text-zinc-200">
@@ -751,6 +759,16 @@
         function openMetamagicModal() { document.getElementById('metamagicModal').classList.remove('hidden'); }
         function closeMetamagicModal() { document.getElementById('metamagicModal').classList.add('hidden'); }
 
+        function toggleCastTimeInput() {
+            const val = document.getElementById('addTimeType').value;
+            const customContainer = document.getElementById('customCastTimeContainer');
+            if (val === 'Время') {
+                customContainer.classList.remove('hidden');
+            } else {
+                customContainer.classList.add('hidden');
+            }
+        }
+
         function renderMaterialsList() {
             const container = document.getElementById('materialsListContainer');
             container.innerHTML = '';
@@ -849,7 +867,20 @@
                     if (compFilter === 'S' && !comps.s) return false;
                     if (compFilter === 'M' && !comps.m) return false;
                 }
-                if (timeFilter && !s.time_exact.toLowerCase().includes(timeFilter.toLowerCase())) return false;
+                
+                if (timeFilter) {
+                    const timeExact = (s.time_exact || '').toLowerCase();
+                    if (timeFilter === '1 действие') {
+                        if (!timeExact.includes('1 действие') && timeExact !== 'действие') return false;
+                    } else if (timeFilter === 'Бонусное действие') {
+                        if (!timeExact.includes('бонусн')) return false;
+                    } else if (timeFilter === 'Реакция') {
+                        if (!timeExact.includes('реакц')) return false;
+                    } else if (timeFilter === 'Время') {
+                        if (!timeExact.includes('минут') && !timeExact.includes('час') && !timeExact.includes('дн') && !timeExact.includes('сек') && !timeExact.includes('мин')) return false;
+                    }
+                }
+
                 if (concFilter && s.concentration !== concFilter) return false;
                 
                 const cost = Number(s.material_cost) || 0;
@@ -1058,6 +1089,8 @@
             document.getElementById('compV').checked = true;
             document.getElementById('compS').checked = true;
             document.getElementById('compM').checked = false;
+            document.getElementById('addTimeType').value = '1 действие';
+            toggleCastTimeInput();
             document.getElementById('addModal').classList.remove('hidden');
         }
 
@@ -1073,7 +1106,17 @@
             document.getElementById('addName').value = spell.name || '';
             document.getElementById('addCircle').value = spell.circle || 'Заговор';
             document.getElementById('addSchool').value = spell.school || 'Воплощение';
-            document.getElementById('addTime').value = spell.time_exact || '';
+            
+            const timeExact = spell.time_exact || '1 действие';
+            if (timeExact === '1 действие' || timeExact === 'Бонусное действие' || timeExact === 'Реакция') {
+                document.getElementById('addTimeType').value = timeExact;
+                document.getElementById('addTimeCustom').value = '';
+            } else {
+                document.getElementById('addTimeType').value = 'Время';
+                document.getElementById('addTimeCustom').value = timeExact;
+            }
+            toggleCastTimeInput();
+
             document.getElementById('addDistance').value = spell.distance || '';
             document.getElementById('addDuration').value = spell.duration || '';
             document.getElementById('addDurationTime').value = spell.duration_time || '';
@@ -1102,11 +1145,17 @@
             const charObj = allData[activeChar] || { spells: [] };
             const spells = charObj.spells;
             
+            const timeType = document.getElementById('addTimeType').value;
+            let finalTime = timeType;
+            if (timeType === 'Время') {
+                finalTime = document.getElementById('addTimeCustom').value.trim() || '1 минута';
+            }
+
             const spellData = {
                 circle: document.getElementById('addCircle').value,
                 name: document.getElementById('addName').value.trim(),
                 school: document.getElementById('addSchool').value,
-                time_exact: document.getElementById('addTime').value.trim() || '1 действие',
+                time_exact: finalTime,
                 distance: document.getElementById('addDistance').value.trim() || 'Касание',
                 duration: document.getElementById('addDuration').value.trim() || 'Мгновенная',
                 duration_time: document.getElementById('addDurationTime').value.trim(),
