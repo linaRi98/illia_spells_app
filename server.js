@@ -14,8 +14,8 @@ app.use(express.json());
 const ILLIA_FILE = path.join(__dirname, 'data_illia.json');
 const SORCERER_FILE = path.join(__dirname, 'data_sorcerer.json');
 
-// [ИЗМЕНЕНИЕ: раздельное хранение данных для Жреца Иллии и Чародея Идалин, включая инвентарь/рюкзак]
-let illiaData = {
+// Дефолтные данные, если файлов еще нет
+const defaultIllia = {
   spells: [
     {
       "circle": "Заговор",
@@ -58,7 +58,7 @@ let illiaData = {
   ]
 };
 
-let sorcererData = {
+const defaultSorcerer = {
   spells: [
     {
       "circle": "Заговор",
@@ -84,12 +84,16 @@ let sorcererData = {
   ]
 };
 
-if (fs.existsSync(ILLIA_FILE)) {
-    try { illiaData = JSON.parse(fs.readFileSync(ILLIA_FILE, 'utf8')); } catch(e) {}
+// [ИЗМЕНЕНИЕ: гарантированное создание файлов при старте, если они отсутствуют]
+if (!fs.existsSync(ILLIA_FILE)) {
+    fs.writeFileSync(ILLIA_FILE, JSON.stringify(defaultIllia, null, 2), 'utf8');
 }
-if (fs.existsSync(SORCERER_FILE)) {
-    try { sorcererData = JSON.parse(fs.readFileSync(SORCERER_FILE, 'utf8')); } catch(e) {}
+if (!fs.existsSync(SORCERER_FILE)) {
+    fs.writeFileSync(SORCERER_FILE, JSON.stringify(defaultSorcerer, null, 2), 'utf8');
 }
+
+let illiaData = JSON.parse(fs.readFileSync(ILLIA_FILE, 'utf8'));
+let sorcererData = JSON.parse(fs.readFileSync(SORCERER_FILE, 'utf8'));
 
 function saveData(charType) {
     if (charType === 'illia') {
@@ -104,7 +108,7 @@ io.on('connection', (socket) => {
 
     socket.on('toggle_prepared', ({ charType, index }) => {
         const data = charType === 'illia' ? illiaData : sorcererData;
-        if (data.spells[index]) {
+        if (data && data.spells && data.spells[index]) {
             data.spells[index].prepared = data.spells[index].prepared === 'Да' ? 'Нет' : 'Да';
             saveData(charType);
             io.emit('update_data', { illia: illiaData, sorcerer: sorcererData });
@@ -113,7 +117,7 @@ io.on('connection', (socket) => {
 
     socket.on('update_mat_status', ({ charType, index, status }) => {
         const data = charType === 'illia' ? illiaData : sorcererData;
-        if (data.spells[index]) {
+        if (data && data.spells && data.spells[index]) {
             data.spells[index].mat_status = status;
             saveData(charType);
             io.emit('update_data', { illia: illiaData, sorcerer: sorcererData });
@@ -145,7 +149,6 @@ io.on('connection', (socket) => {
         }
     });
 
-    // [ИЗМЕНЕНИЕ: обработчики добавления и удаления предметов рюкзака для каждого персонажа]
     socket.on('add_inventory_item', ({ charType, item, password }) => {
         if (password !== '42') return;
         const data = charType === 'illia' ? illiaData : sorcererData;
