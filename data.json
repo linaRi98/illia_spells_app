@@ -2006,18 +2006,35 @@
         "url": "https://dnd.su/spells/490-holy-weapon/"
       }
     ],
-    "inventory": [],
+    "inventory": [
+      {
+        "id": "93b471e5-552a-42e2-9178-68d818f44a1a",
+        "name": "риекрек",
+        "qty": 5,
+        "unit": "шт",
+        "category": "backpack",
+        "note": "риеурек"
+      }
+    ],
     "slots": {},
     "arcana": {},
     "sorceryPoints": 0,
-    "notes": [],
+    "notes": [
+      {
+        "id": "1c448fcc-f69d-4370-8372-b62f9cf1ead3",
+        "title": "пвапавпав",
+        "body": "авпавпвап",
+        "createdAt": "2026-12-15T14:01:17.623Z",
+        "updatedAt": "2026-12-15T14:01:23.373Z"
+      }
+    ],
     "wallet": {
       "accounts": [
         {
           "id": "05ffd44e-bfa9-46a7-9db3-ee09c3acb5a6",
           "name": "Кошелёк",
           "balances": {
-            "cp": 10,
+            "cp": 50,
             "sp": 10,
             "gp": 10,
             "pp": 10
@@ -2538,11 +2555,28 @@
         "url": "https://dnd.su/spells/491-synaptic-static/"
       }
     ],
-    "inventory": [],
+    "inventory": [
+      {
+        "id": "9d91def4-7efd-4ce4-9ef9-2e962710b052",
+        "name": "пвапавпв",
+        "qty": 6,
+        "unit": "шт",
+        "category": "backpack",
+        "note": "пвапав"
+      }
+    ],
     "slots": {},
     "arcana": {},
     "sorceryPoints": 0,
-    "notes": [],
+    "notes": [
+      {
+        "id": "38b1c08b-5439-453a-a5c2-c66ec2b64917",
+        "title": "павпавп",
+        "body": "апвапвап",
+        "createdAt": "2026-12-15T14:02:41.027Z",
+        "updatedAt": "2026-12-15T14:02:45.714Z"
+      }
+    ],
     "wallet": {
       "accounts": [
         {
@@ -2558,7 +2592,20 @@
         }
       ],
       "owed": [],
-      "owes": []
+      "owes": [
+        {
+          "id": "7f8efb0e-f6de-451c-b6a0-704c98f5c0b0",
+          "who": "Диана",
+          "balances": {
+            "cp": 0,
+            "sp": 0,
+            "gp": 100000000,
+            "pp": 0
+          },
+          "note": "за всё хорошее",
+          "createdAt": "2026-12-15T14:02:03.125Z"
+        }
+      ]
     }
   },
   "diana": {
@@ -2997,6 +3044,118 @@
             "buildings": []
           }
         ]
+      }
+    ]
+  },
+  "critTable": {
+    "characters": [
+      {
+        "id": "9acae1e6-3f10-4667-bfb5-739a7c16fe41",
+        "name": "Артур",
+        "c1atk": 6,
+        "c1chk": 11,
+        "c20atk": 1,
+        "c20chk": 13,
+        "dead": false
+      },
+      {
+        "id": "93bcd2ad-da05-4b7c-8883-75300ebfe4d5",
+        "name": "Иллия",
+        "c1atk": 11,
+        "c1chk": 76,
+        "c20atk": 11,
+        "c20chk": 63,
+        "dead": false
+      },
+      {
+        "id": "98e73c18-7317-455f-b94a-e35fc2accc9e",
+        "name": "Диана",
+        "c1atk": 54,
+        "c1chk": 139,
+        "c20atk": 92,
+        "c20chk": 141,
+        "dead": false
+      },
+      {
+        "id": "146b85c4-9d77-4f7b-aa85-9796589a1076",
+        "name": "Идалин",
+        "c1atk": 12,
+        "c1chk": 130,
+        "c20atk": 9,
+        "c20chk": 107,
+        "dead": false
+      },
+      {
+        "id": "b335a8ef-ae2f-43fc-b5d8-3cd86266e51d",
+        "name": "Кайя",
+        "c1atk": 1,
+        "c1chk": 3,
+        "c20atk": 0,
+        "c20chk": 2,
+        "dead": false
+      },
+      {
+        "id": "89b91699-80b3-48f7-99ad-3ddb0fce068c",
+        "name": "Кинг",
+        "c1atk": 0,
+        "c1chk": 2,
+        "c20atk": 1,
+        "c20chk": 2,
+        "dead": false
+      },
+      {
+        "id": "58e7bb97-7f8d-47e5-b03a-94baee85148f",
+        "name": "Уру",
+        "c1atk": 0,
+        "c1chk": 0,
+        "c20atk": 2,
+        "c20chk": 0,
+        "dead": false
+      },
+      {
+        "id": "bb52a45a-17be-40a2-9da2-7d424ac9346b",
+        "name": "Данхейм",
+        "c1atk": 1,
+        "c1chk": 10,
+        "c20atk": 1,
+        "c20chk": 4,
+        "dead": false
+      },
+      {
+        "id": "81663694-8f77-4b21-87da-e6d823cb99d9",
+        "name": "Фумиацу",
+        "c1atk": 0,
+        "c1chk": 0,
+        "c20atk": 0,
+        "c20chk": 1,
+        "dead": false
+      },
+      {
+        "id": "0103ca81-31da-4dab-9805-d18864a44aec",
+        "name": "Тед",
+        "c1atk": 0,
+        "c1chk": 2,
+        "c20atk": 1,
+        "c20chk": 3,
+        "dead": false
+      },
+      {
+        "id": "2164e54a-1cf9-4208-b9c4-3862367f3b84",
+        "name": "Филдо",
+        "c1atk": 0,
+        "c1chk": 0,
+        "c20atk": 0,
+        "c20chk": 2,
+        "dead": false
+      },
+      {
+        "id": "c995f063-4360-4624-ab5e-04a75b4eaafd",
+        "name": "Грид корабль",
+        "c1atk": 1,
+        "c1chk": 0,
+        "c20atk": 3,
+        "c20chk": 0,
+        "dead": false
       }
     ]
   }
