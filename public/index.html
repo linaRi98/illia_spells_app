@@ -27,6 +27,21 @@
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
     <style>
         body { font-family: 'Lora', serif; background-color: #0d0d0f; color: #f4f4f5; font-size: 1.05rem; }
+
+        /* player-edit-hover: подсветка строки таблицы критов при наведении.
+           У ячеек «крит 1» и «крит 20» свой полупрозрачный фон, и он перекрывал
+           фон строки — подсветки не было видно. Красим через background-image:
+           он ложится поверх цвета ячейки, поэтому красный и зелёный оттенки
+           остаются на месте, а строка читается целиком. */
+        #critBody tbody tr td { transition: background-image .15s ease, box-shadow .15s ease; }
+        #critBody tbody tr:hover td {
+            background-image: linear-gradient(rgba(245, 158, 11, 0.10), rgba(245, 158, 11, 0.10));
+        }
+        #critBody tbody tr:hover td:first-child {
+            box-shadow: inset 2px 0 0 rgba(245, 158, 11, 0.65);
+        }
+        /* Умерший персонаж остаётся приглушённым, но строку всё равно видно. */
+        #critBody tbody tr:hover td { color: inherit; }
         h1, h2, h3, h4, .font-cinzel { font-family: 'Cinzel', serif; }
         .gold-glow { text-shadow: 0 0 10px rgba(212, 175, 55, 0.4); }
         .purple-glow { text-shadow: 0 0 10px rgba(168, 85, 247, 0.5); }
@@ -939,9 +954,12 @@
             const raw = document.getElementById('passwordInput').value.trim();
             if (!raw) return;
 
-            const guestChar = GUEST_PASSWORDS[raw.toLowerCase()];
+            const guestPassword = raw.trim().toLowerCase();
+            const guestChar = GUEST_PASSWORDS[guestPassword];
             if (guestChar) {
-                applyLogin('guest', guestChar, '');
+                // Пароль передаём дальше: по нему сервер узнаёт, чей это персонаж,
+                // и разрешает правку своего кошелька, рюкзака и заметок.
+                applyLogin('guest', guestChar, guestPassword);
                 return;
             }
 
@@ -952,18 +970,23 @@
         function applyLogin(role, char, password) {
             userRole = role;
             previewFromAdmin = false;
-            adminPassword = password || '';
 
             if (role === 'admin') {
+                adminPassword = password || '';
+                identityPassword = '';
                 allowedChar = null;
                 try { localStorage.setItem(ADMIN_PASSWORD_KEY, adminPassword); } catch (e) {}
             } else {
+                // У гостя пароль — это его личность, а не права администратора.
+                // Держим их раздельно, иначе чужой запрос на админское действие
+                // уходил бы с паролем игрока и получал отказ.
+                adminPassword = '';
+                identityPassword = password || '';
                 allowedChar = char;
                 activeChar = char;
                 try { localStorage.removeItem(ADMIN_PASSWORD_KEY); } catch (e) {}
             }
 
-            identityPassword = password || '';
             emitIdentity();
 
             document.getElementById('passwordInput').value = '';
@@ -2442,7 +2465,12 @@
         }
 
         function createNote() {
-            socket.emit('save_note', { charType: activeChar, title: 'Новая заметка', body: '' });
+            socket.emit('save_note', {
+                charType: activeChar,
+                title: 'Новая заметка',
+                body: '',
+                password: writePassword()
+            });
             setNoteState('Создаём…', 'busy');
         }
 
@@ -2467,7 +2495,8 @@
                 charType: activeChar,
                 id: note.id,
                 title: titleEl.value,
-                body: bodyEl.value
+                body: bodyEl.value,
+                password: writePassword()
             });
             setNoteState('Сохраняем…', 'busy');
         }
@@ -2476,7 +2505,7 @@
             const note = currentNote();
             if (!note) return;
             if (!confirm('Удалить заметку «' + (note.title || 'Без названия') + '»?')) return;
-            socket.emit('delete_note', { charType: activeChar, id: note.id });
+            socket.emit('delete_note', { charType: activeChar, id: note.id, password: writePassword() });
             currentNoteId = null;
             setTimeout(renderNotes, 80);
         }
