@@ -12,7 +12,7 @@ const io = new Server(server);
 const PORT = process.env.PORT || 3000;
 const DATA_FILE = path.join(__dirname, 'data.json');
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '42';
-const APP_VERSION = '4.3-viewas';
+const APP_VERSION = '4.4-filters';
 
 // Три персонажа: жрец, чародей и колдун.
 const CHARS = ['illia', 'sorcerer', 'diana'];
