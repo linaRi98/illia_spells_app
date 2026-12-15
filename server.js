@@ -12,7 +12,7 @@ const io = new Server(server);
 const PORT = process.env.PORT || 3000;
 const DATA_FILE = path.join(__dirname, 'data.json');
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '42';
-const APP_VERSION = '4.4-filters';
+const APP_VERSION = '4.5-player-edit';
 
 // Три персонажа: жрец, чародей и колдун.
 const CHARS = ['illia', 'sorcerer', 'diana'];
@@ -443,10 +443,19 @@ function requireAdmin(socket, password) {
 }
 
 // Кто этот клиент: администратор, гость со своим персонажем, или никто.
+// Какому персонажу принадлежит пароль. Регистр не важен: игрок может набрать
+// пароль с большой буквы, и это не должно стоить ему прав на свои данные.
+function guestCharFor(password) {
+    const typed = typeof password === 'string' ? password.trim() : '';
+    if (!typed) return null;
+    return GUEST_PASSWORDS[typed] || GUEST_PASSWORDS[typed.toLowerCase()] || null;
+}
+
 function identify(password) {
     const typed = typeof password === 'string' ? password.trim() : '';
     if (typed && typed === ADMIN_PASSWORD) return { role: 'admin', char: null };
-    if (typed && GUEST_PASSWORDS[typed]) return { role: 'guest', char: GUEST_PASSWORDS[typed] };
+    const guest = guestCharFor(typed);
+    if (guest) return { role: 'guest', char: guest };
     return { role: 'guest', char: null };
 }
 
@@ -458,7 +467,11 @@ function isAdminRequest(socket, password) {
 // Игрок правит свой кошелёк и рюкзак сам, не дожидаясь администратора.
 function canEditChar(socket, charType, password) {
     if (isAdminRequest(socket, password)) return true;
-    return Boolean(socket.identity && socket.identity.char === charType);
+    if (socket.identity && socket.identity.char === charType) return true;
+    // Запасной путь: клиент прикладывает свой пароль к каждому изменению, поэтому
+    // право подтверждается, даже если личность не успела установиться после
+    // переподключения сокета.
+    return guestCharFor(password) === charType;
 }
 
 function validSpellIndex(charType, index) {
