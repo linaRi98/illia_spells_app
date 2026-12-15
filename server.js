@@ -12,7 +12,7 @@ const io = new Server(server);
 const PORT = process.env.PORT || 3000;
 const DATA_FILE = path.join(__dirname, 'data.json');
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '42';
-const APP_VERSION = '4.1-arcana';
+const APP_VERSION = '4.3-viewas';
 
 // Три персонажа: жрец, чародей и колдун.
 const CHARS = ['illia', 'sorcerer', 'diana'];
@@ -63,13 +63,78 @@ function emptyChar() {
     };
 }
 
+// ── Таблица критов (1 и 20) по всей партии ──────────────────────────────
+// Одна на всех: смотрят все, правит только администратор.
+const CRIT_FIELDS = ['c1atk', 'c1chk', 'c20atk', 'c20chk'];
+
+// Числа из листа «КРИТ 20 / КРИТ 1». Нужны только для первого запуска:
+// в старом data.json этой таблицы ещё нет, и без заготовки пришлось бы
+// вбивать двенадцать строк руками. Дальше всё правится на вкладке.
+const CRIT_SEED = [
+    { name: 'Артур',        c1atk: 6,  c1chk: 11,  c20atk: 1,  c20chk: 13 },
+    { name: 'Иллия',        c1atk: 11, c1chk: 76,  c20atk: 11, c20chk: 63 },
+    { name: 'Диана',        c1atk: 54, c1chk: 139, c20atk: 92, c20chk: 141 },
+    { name: 'Идалин',       c1atk: 12, c1chk: 130, c20atk: 9,  c20chk: 107 },
+    { name: 'Кайя',         c1atk: 1,  c1chk: 3,   c20atk: 0,  c20chk: 2 },
+    { name: 'Кинг',         c1atk: 0,  c1chk: 2,   c20atk: 1,  c20chk: 2 },
+    { name: 'Уру',          c1atk: 0,  c1chk: 0,   c20atk: 2,  c20chk: 0 },
+    { name: 'Данхейм',      c1atk: 1,  c1chk: 10,  c20atk: 1,  c20chk: 4 },
+    { name: 'Фумиацу',      c1atk: 0,  c1chk: 0,   c20atk: 0,  c20chk: 1 },
+    { name: 'Тед',          c1atk: 0,  c1chk: 2,   c20atk: 1,  c20chk: 3 },
+    { name: 'Филдо',        c1atk: 0,  c1chk: 0,   c20atk: 0,  c20chk: 2 },
+    { name: 'Грид корабль', c1atk: 1,  c1chk: 0,   c20atk: 3,  c20chk: 0 }
+];
+
+function defaultCritCharacters() {
+    return CRIT_SEED.map(c => ({
+        id: newId(),
+        name: c.name,
+        c1atk: c.c1atk, c1chk: c.c1chk,
+        c20atk: c.c20atk, c20chk: c.c20chk,
+        dead: false
+    }));
+}
+
+function emptyCritTable() {
+    return { characters: defaultCritCharacters() };
+}
+
+function normCritNum(value) {
+    const n = Math.trunc(Number(value));
+    if (!Number.isFinite(n) || n < 0) return 0;
+    return Math.min(999999, n);
+}
+
+function normCritTable(input) {
+    // Таблицы ещё нет (старый data.json) — заполняем заготовкой.
+    // Пустой массив уважаем: значит, все строки действительно удалили.
+    if (!input || typeof input !== 'object' || !Array.isArray(input.characters)) {
+        return { characters: defaultCritCharacters() };
+    }
+    return {
+        characters: input.characters
+            .filter(c => c && typeof c === 'object')
+            .slice(0, 200)
+            .map(c => {
+                const out = {
+                    id: typeof c.id === 'string' && c.id ? c.id : newId(),
+                    name: asText(c.name, 120).trim() || 'Без имени',
+                    dead: !!c.dead
+                };
+                CRIT_FIELDS.forEach(f => { out[f] = normCritNum(c[f]); });
+                return out;
+            })
+    };
+}
+
 function emptyData() {
     return {
         illia: emptyChar(),
         sorcerer: emptyChar(),
         diana: emptyChar(),
         mapPins: [],
-        world: emptyWorld()
+        world: emptyWorld(),
+        critTable: emptyCritTable()
     };
 }
 
@@ -223,6 +288,8 @@ function normalizeData(input) {
 
     out.world = normWorld(input.world);
 
+    out.critTable = normCritTable(input.critTable);
+
     out.mapPins = Array.isArray(input.mapPins)
         ? input.mapPins.filter(p => p && typeof p === 'object').map(p => ({
             id: typeof p.id === 'string' && p.id ? p.id : newId(),
@@ -246,9 +313,15 @@ function loadData() {
     }
     try {
         const rawData = fs.readFileSync(DATA_FILE, 'utf8');
-        allData = normalizeData(JSON.parse(rawData));
+        const parsed = JSON.parse(rawData);
+        allData = normalizeData(parsed);
+        // Таблица критов появилась в 4.2. Если её в файле ещё нет — сразу записываем,
+        // иначе «📥 Экспорт» отдаст файл без таблицы, и после переноса числа заведутся заново.
+        if (!parsed || typeof parsed !== 'object' || !parsed.critTable) {
+            saveData();
+        }
         const counts = CHARS.map(c => `${c}: ${allData[c].spells.length}`).join(', ');
-        console.log(`📦 Данные загружены (${counts}, точек на карте: ${allData.mapPins.length}, стран: ${allData.world.countries.length})`);
+        console.log(`📦 Данные загружены (${counts}, точек на карте: ${allData.mapPins.length}, стран: ${allData.world.countries.length}, криты: ${allData.critTable.characters.length} чел.)`);
     } catch (e) {
         const brokenName = `data.broken-${Date.now()}.json`;
         try {
@@ -315,6 +388,7 @@ app.get('/api/health', (req, res) => {
         chars: counts,
         mapPins: allData.mapPins.length,
         countries: allData.world.countries.length,
+        critChars: allData.critTable.characters.length,
         dataFile: DATA_FILE,
         dataFileExists: fs.existsSync(DATA_FILE),
         writable,
@@ -403,11 +477,11 @@ io.on('connection', (socket) => {
     socket.emit('server_meta', {
         version: APP_VERSION,
         chars: CHARS,
-        features: ['notes', 'map', 'world', 'wallet', 'inventory-qty', 'arcana']
+        features: ['notes', 'map', 'world', 'wallet', 'inventory-qty', 'arcana', 'crit']
     });
 
     on(socket, 'get_meta', () => {
-        socket.emit('server_meta', { version: APP_VERSION, chars: CHARS, features: ['notes', 'map', 'world', 'wallet', 'inventory-qty', 'arcana'] });
+        socket.emit('server_meta', { version: APP_VERSION, chars: CHARS, features: ['notes', 'map', 'world', 'wallet', 'inventory-qty', 'arcana', 'crit'] });
     });
 
     // Пароль администратора проверяет сервер, а не браузер:
@@ -446,6 +520,14 @@ io.on('connection', (socket) => {
         if (!isCharType(charType) || !slots || typeof slots !== 'object' || Array.isArray(slots)) return;
         allData[charType].slots = slots;
         persist(socket);
+        io.emit('update_data', allData);
+    });
+
+    // Таблица критов — общая на всю партию, поэтому править может только админ.
+    on(socket, 'save_crit_table', ({ critTable, password }) => {
+        if (!requireAdmin(socket, password)) return;
+        allData.critTable = normCritTable(critTable);
+        persist(socket, 'save_crit_table');
         io.emit('update_data', allData);
     });
 
