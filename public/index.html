@@ -228,8 +228,17 @@
                 </div>
             </div>
 
+            <!-- Заголовок фильтров: щелчок сворачивает и разворачивает панель -->
+            <button onclick="toggleFilters()" id="filterToggleBtn" aria-expanded="true" aria-controls="filterPanel"
+                class="flex items-center gap-2 w-full text-left pt-3 border-t border-zinc-800 text-xs font-cinzel font-bold text-amber-400 hover:text-amber-300 transition group">
+                <span id="filterChevron" class="text-[10px] transition-transform duration-200 leading-none">▼</span>
+                <span>Фильтры</span>
+                <span id="filterActiveBadge" class="hidden bg-amber-500/20 text-amber-300 border border-amber-500/40 rounded-full px-2 py-0.5 text-[10px] leading-none">0</span>
+                <span id="filterToggleHint" class="ml-auto text-[11px] font-normal text-zinc-500 group-hover:text-zinc-400">свернуть</span>
+            </button>
+
             <!-- Multi-Select Filters Group -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4 pt-3 border-t border-zinc-800 text-xs">
+            <div id="filterPanel" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4 text-xs">
                 <div>
                     <label class="block text-amber-400 font-cinzel font-bold mb-1.5">Круги (можно несколько)</label>
                     <div id="filterCircleContainer" class="bg-zinc-950 border border-zinc-800 rounded-lg p-2 max-h-32 overflow-y-auto space-y-1"></div>
@@ -290,6 +299,9 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Что сейчас отфильтровано — видно и в свёрнутом виде -->
+            <div id="filterSummary" class="hidden text-[11px] text-amber-300/80 leading-relaxed -mt-1"></div>
         </div>
 
         <!-- Quick Tabs -->
@@ -832,6 +844,12 @@
         let isSlotsPanelMinimized = false;
 
         const allCirclesList = ['Заговор', '1 круг', '2 круг', '3 круг', '4 круг', '5 круг', '6 круг', '7 круг', '8 круг', '9 круг'];
+        // Ключ настройки и буквы компонентов. Объявлены здесь, а не рядом с функциями:
+        // состояние фильтров читается при загрузке страницы, и объявление ниже
+        // по коду ещё не было бы выполнено.
+        const FILTERS_COLLAPSED_KEY = 'grimoire.filtersCollapsed';
+        const FILTER_COMP_LETTER = { V: 'В', S: 'С', M: 'М' };
+
         const allSchoolsList = ['Воплощение', 'Вызов', 'Иллюзия', 'Некромантия', 'Ограждение', 'Очарование', 'Преобразование', 'Прорицание'];
 
         function initMultiSelectFilters() {
@@ -856,6 +874,7 @@
             });
         }
         initMultiSelectFilters();
+        applyFiltersCollapsed(filtersCollapsed());
 
         window.addEventListener('scroll', () => {
             const btn = document.getElementById('scrollTopBtn');
@@ -1429,7 +1448,106 @@
             socket.emit('update_sorcery_points', { charType: activeChar, points: current });
         }
 
-        function filterSpells() { renderSpells(); }
+        // ============================================================
+        // СВОРАЧИВАНИЕ ФИЛЬТРОВ
+        // Состояние помним в браузере: свернул один раз — так и останется.
+        // ============================================================
+        function filtersCollapsed() {
+            try { return localStorage.getItem(FILTERS_COLLAPSED_KEY) === '1'; } catch (e) { return false; }
+        }
+
+        function toggleFilters(forceExpanded) {
+            const expand = typeof forceExpanded === 'boolean' ? forceExpanded : filtersCollapsed();
+            try { localStorage.setItem(FILTERS_COLLAPSED_KEY, expand ? '0' : '1'); } catch (e) {}
+            applyFiltersCollapsed(!expand);
+        }
+
+        function applyFiltersCollapsed(collapsed) {
+            const panel = document.getElementById('filterPanel');
+            if (!panel) return;
+
+            panel.style.display = collapsed ? 'none' : '';
+
+            const chevron = document.getElementById('filterChevron');
+            if (chevron) chevron.style.transform = collapsed ? 'rotate(-90deg)' : '';
+
+            const btn = document.getElementById('filterToggleBtn');
+            if (btn) btn.setAttribute('aria-expanded', String(!collapsed));
+
+            const hint = document.getElementById('filterToggleHint');
+            if (hint) hint.textContent = collapsed ? 'развернуть' : 'свернуть';
+
+            updateFilterSummary();
+        }
+
+        function checkedValues(selector) {
+            return Array.from(document.querySelectorAll(selector))
+                .filter(cb => cb.checked)
+                .map(cb => cb.value);
+        }
+
+        // Возвращает число активных фильтров и их читаемое описание.
+        function filterState() {
+            const parts = [];
+            let count = 0;
+
+            const circles = checkedValues('.filter-circle-cb');
+            if (circles.length) { parts.push('Круг: ' + circles.join(', ')); count += circles.length; }
+
+            const schools = checkedValues('.filter-school-cb');
+            if (schools.length) { parts.push('Школа: ' + schools.join(', ')); count += schools.length; }
+
+            const comps = checkedValues('.filter-comp-cb');
+            if (comps.length) {
+                parts.push('Компоненты: ' + comps.map(c => FILTER_COMP_LETTER[c] || c).join(''));
+                count += comps.length;
+            }
+
+            [
+                ['filterTime', 'Время'],
+                ['filterConcentration', 'Концентрация'],
+                ['filterRitual', 'Ритуал'],
+                ['filterMaterialCost', 'Стоимость']
+            ].forEach(pair => {
+                const el = document.getElementById(pair[0]);
+                if (!el || !el.value) return;
+                const opt = el.options[el.selectedIndex];
+                parts.push(pair[1] + ': ' + (opt ? opt.textContent.trim() : el.value));
+                count += 1;
+            });
+
+            return { count: count, parts: parts };
+        }
+
+        function updateFilterSummary() {
+            const state = filterState();
+
+            const badge = document.getElementById('filterActiveBadge');
+            if (badge) {
+                badge.textContent = state.count;
+                badge.classList.toggle('hidden', state.count === 0);
+            }
+
+            // Подпись под панелью нужна только когда панель свёрнута:
+            // в развёрнутом виде и так видно, что отмечено.
+            const summary = document.getElementById('filterSummary');
+            if (!summary) return;
+            const panel = document.getElementById('filterPanel');
+            const collapsed = !!panel && panel.style.display === 'none';
+
+            if (state.count && collapsed) {
+                summary.textContent = 'Активно — ' + state.parts.join(' · ');
+                summary.classList.remove('hidden');
+            } else {
+                summary.classList.add('hidden');
+                summary.textContent = '';
+            }
+        }
+
+        function filterSpells() {
+            updateFilterSummary();
+            renderSpells();
+        }
 
         function resetFilters() {
             document.getElementById('searchInput').value = '';
@@ -1441,6 +1559,7 @@
             document.getElementById('filterRitual').value = '';
             document.getElementById('filterMaterialCost').value = '';
             if (currentTab !== 'all') { switchTab('all'); } else { renderSpells(); }
+            updateFilterSummary();
         }
 
         function openMaterialsModal() {
