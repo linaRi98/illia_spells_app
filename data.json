@@ -3087,7 +3087,7 @@
       {
         "id": "9acae1e6-3f10-4667-bfb5-739a7c16fe41",
         "name": "Артур",
-        "dead": false,
+        "dead": true,
         "c1atk": 6,
         "c1chk": 11,
         "c20atk": 1,
@@ -3141,7 +3141,7 @@
       {
         "id": "58e7bb97-7f8d-47e5-b03a-94baee85148f",
         "name": "Уру",
-        "dead": false,
+        "dead": true,
         "c1atk": 0,
         "c1chk": 0,
         "c20atk": 2,
@@ -3168,7 +3168,7 @@
       {
         "id": "0103ca81-31da-4dab-9805-d18864a44aec",
         "name": "Тед",
-        "dead": false,
+        "dead": true,
         "c1atk": 0,
         "c1chk": 2,
         "c20atk": 1,
