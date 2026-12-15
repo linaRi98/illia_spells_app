@@ -180,7 +180,7 @@
                     </label>
                 </div>
 
-                <button onclick="openViewAsModal()" title="Посмотреть сайт глазами игрока" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 font-cinzel font-bold px-3 py-2 rounded-lg shadow transition flex items-center gap-1.5 text-xs">
+                <button id="viewAsBtn" onclick="openViewAsModal()" title="Посмотреть сайт глазами игрока" class="hidden bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 font-cinzel font-bold px-3 py-2 rounded-lg shadow transition flex items-center gap-1.5 text-xs">
                     👁 <span class="hidden sm:inline">Как игрок</span>
                 </button>
                 <button onclick="openMaterialsModal()" class="bg-zinc-800 hover:bg-zinc-700 text-amber-300 border border-amber-500/40 font-cinzel font-bold px-3 py-2 rounded-lg shadow transition flex items-center gap-1.5 text-xs">
@@ -204,6 +204,7 @@
             <button onclick="switchView('notes')" id="viewBtn-notes" class="view-btn">📝 Заметки</button>
             <button onclick="switchView('world')" id="viewBtn-world" class="view-btn">🌍 Мир</button>
             <button onclick="switchView('wallet')" id="viewBtn-wallet" class="view-btn">💰 Кошелёк</button>
+            <button onclick="switchView('crit')" id="viewBtn-crit" class="view-btn">🎲 Криты</button>
         </nav>
     </header>
 
@@ -465,6 +466,19 @@
             </form>
         </div>
     </div>
+
+    <!-- Таблица критов: смотрят все, правит только администратор -->
+    <main id="viewCrit" style="display:none" class="flex-grow max-w-7xl w-full mx-auto px-4 py-6 flex-col gap-4">
+        <div class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-4 shadow-xl flex flex-wrap items-center gap-3">
+            <span class="text-2xl">🎲</span>
+            <div>
+                <h2 class="text-xl font-cinzel font-bold text-amber-400">Криты</h2>
+                <p class="text-xs text-zinc-400">Критический провал (1) и успех (20) по атакам и проверкам — по всей партии</p>
+            </div>
+            <button id="critAddWrap" onclick="addCritChar()" class="hidden ml-auto bg-amber-600 hover:bg-amber-500 text-black font-cinzel font-bold px-3 py-1.5 rounded-lg text-xs">＋ Персонаж</button>
+        </div>
+        <div id="critBody" class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-4 shadow-xl overflow-x-auto"></div>
+    </main>
 
     <!-- Floating Spell Slots & Sorcery Points Panel -->
     <div id="slotsFloatingPanel" class="fixed bottom-6 left-6 z-40 bg-zinc-900/95 border border-amber-500/40 rounded-2xl p-4 shadow-2xl backdrop-blur-md transition-all duration-300 max-w-sm">
@@ -802,12 +816,16 @@
         function emptyCharShape() {
             return { spells: [], inventory: [], slots: {}, sorceryPoints: 0, notes: [], wallet: { accounts: [], owed: [], owes: [] } };
         }
-        let allData = { illia: emptyCharShape(), sorcerer: emptyCharShape(), diana: emptyCharShape(), mapPins: [], world: { countries: [] } };
+        let allData = { illia: emptyCharShape(), sorcerer: emptyCharShape(), diana: emptyCharShape(), mapPins: [], world: { countries: [] }, critTable: { characters: [] } };
         let activeChar = 'illia';
         let currentTab = 'all';
         let currentMatTab = 'bought';
         let currentBackpackTab = 'backpack';
         let userRole = 'guest';
+        // Кнопка «👁 Как игрок» есть только у администратора. Во время предпросмотра
+        // роль уже гостевая, поэтому отдельно помним, что в этот режим вошёл админ,
+        // иначе из предпросмотра нечем вернуться.
+        let previewFromAdmin = false;
         let allowedChar = null;
         let adminPassword = '';
         let viewMode = 'full';
@@ -914,6 +932,7 @@
 
         function applyLogin(role, char, password) {
             userRole = role;
+            previewFromAdmin = false;
             adminPassword = password || '';
 
             if (role === 'admin') {
@@ -997,6 +1016,11 @@
             adminDataControls.classList.toggle('hidden', !isAdmin);
             adminDataControls.classList.toggle('flex', isAdmin);
             document.getElementById('mapAddBtn').classList.toggle('hidden', !isAdmin);
+
+            // «👁 Как игрок» — только администратору. Во время его же предпросмотра
+            // кнопка остаётся: через неё он возвращается назад.
+            const viewAsBtn = document.getElementById('viewAsBtn');
+            if (viewAsBtn) viewAsBtn.classList.toggle('hidden', !(isAdmin || previewFromAdmin));
 
             // метамагия — только у чародея
             const metamagicBtn = document.getElementById('metamagicBtn');
@@ -2003,7 +2027,7 @@
         };
 
         let currentView = 'grimoire';
-        const VIEW_IDS = { grimoire: 'viewGrimoire', map: 'viewMap', notes: 'viewNotes', world: 'viewWorld', wallet: 'viewWallet' };
+        const VIEW_IDS = { grimoire: 'viewGrimoire', map: 'viewMap', notes: 'viewNotes', world: 'viewWorld', wallet: 'viewWallet', crit: 'viewCrit' };
 
         function switchView(view) {
             if (!VIEW_IDS[view]) return;
@@ -2025,15 +2049,18 @@
             if (view === 'notes') renderNotes();
             if (view === 'world') renderWorld();
             if (view === 'wallet') renderWallet();
+            if (view === 'crit') renderCritTable();
         }
 
         function renderAllPages() {
             if (!Array.isArray(allData.mapPins)) allData.mapPins = [];
             if (!allData.world || !Array.isArray(allData.world.countries)) allData.world = { countries: [] };
+            if (!allData.critTable || !Array.isArray(allData.critTable.characters)) allData.critTable = { characters: [] };
             if (currentView === 'map') renderMapPins();
             if (currentView === 'notes') renderNotes();
             if (currentView === 'world') renderWorld();
             if (currentView === 'wallet') renderWallet();
+            if (currentView === 'crit') renderCritTable();
             renderWallet();
             renderWorld();
         }
@@ -2530,7 +2557,11 @@
         // Смотреть сайт глазами игрока: пароль админа забывается,
         // а серверу сообщается гостевая роль.
         function previewAs(charType) {
+            // Предпросмотр — инструмент администратора. Гостю сюда нельзя,
+            // даже если он вызовет функцию из консоли браузера.
+            if (userRole !== 'admin' && !previewFromAdmin) return;
             userRole = 'guest';
+            previewFromAdmin = true;
             allowedChar = charType;
             activeChar = charType;
             adminPassword = '';
@@ -3081,6 +3112,234 @@
             building.people.push({ id: genId(), name: name.trim(), role: role.trim(), description: '' });
             saveWorld();
             renderWorld();
+        }
+
+        // ============================================================
+        // ТАБЛИЦА КРИТОВ (1 и 20)
+        // Общая на всю партию: смотреть могут все, править — только админ.
+        // ============================================================
+        const CRIT_FIELDS = ['c1atk', 'c1chk', 'c20atk', 'c20chk'];
+
+        function critTableOf() {
+            if (!allData.critTable || typeof allData.critTable !== 'object') allData.critTable = { characters: [] };
+            if (!Array.isArray(allData.critTable.characters)) allData.critTable.characters = [];
+            return allData.critTable;
+        }
+
+        function critNum(v) {
+            const n = Math.trunc(Number(v));
+            return Number.isFinite(n) && n > 0 ? n : 0;
+        }
+
+        // Итог — доля провалов среди всех критов персонажа (1 и 20 вместе).
+        // Ровно так считалась колонка «Итог (% игрок)» в листе.
+        function critShare(crit1, crit20) {
+            const total = crit1 + crit20;
+            if (!total) return null;
+            return Math.round(crit1 / total * 100);
+        }
+
+        function critTotals(list) {
+            return list.reduce((acc, ch) => {
+                CRIT_FIELDS.forEach(f => { acc[f] += critNum(ch[f]); });
+                return acc;
+            }, { c1atk: 0, c1chk: 0, c20atk: 0, c20chk: 0 });
+        }
+
+        function critCellInput(ch, field) {
+            const val = critNum(ch[field]);
+            if (userRole !== 'admin') {
+                return `<span class="font-mono ${val ? 'text-zinc-100' : 'text-zinc-600'}">${val}</span>`;
+            }
+            const btn = 'w-5 h-5 rounded border border-zinc-700 bg-zinc-900 text-zinc-400 hover:text-white hover:border-zinc-500 text-[13px] leading-none flex items-center justify-center transition';
+            return `<div class="flex items-center justify-center gap-0.5">
+                <button onclick="bumpCrit('${ch.id}','${field}',-1)" class="${btn}" title="Убрать одну">−</button>
+                <input type="number" min="0" inputmode="numeric" value="${val}"
+                    onchange="setCrit('${ch.id}','${field}',this.value)"
+                    class="w-12 bg-zinc-950 border border-zinc-800 rounded px-1 py-0.5 text-center text-xs font-mono text-zinc-100 focus:border-amber-500 focus:outline-none">
+                <button onclick="bumpCrit('${ch.id}','${field}',1)" class="${btn}" title="Прибавить одну">+</button>
+            </div>`;
+        }
+
+        function critRowHtml(ch) {
+            const admin = userRole === 'admin';
+            const dead = !!ch.dead;
+            const sum1 = critNum(ch.c1atk) + critNum(ch.c1chk);
+            const sum20 = critNum(ch.c20atk) + critNum(ch.c20chk);
+            const share = critShare(sum1, sum20);
+
+            const shareHtml = share === null
+                ? '<span class="text-zinc-600">—</span>'
+                : `<span class="${share > 50 ? 'text-red-300' : 'text-zinc-300'}">${share}%</span>`
+                  + '<span class="text-zinc-600"> / </span>'
+                  + `<span class="${share < 50 ? 'text-emerald-300' : 'text-zinc-300'}">${100 - share}%</span>`;
+
+            const nameCell = admin
+                ? `<button onclick="renameCritChar('${ch.id}')" title="Переименовать"
+                        class="text-left font-cinzel truncate max-w-[170px] ${dead ? 'text-zinc-500 line-through' : 'text-amber-200 hover:text-amber-300'}">${escapeHtml(ch.name)}</button>`
+                : `<span class="font-cinzel ${dead ? 'text-zinc-500 line-through' : 'text-amber-200'}">${escapeHtml(ch.name)}</span>`;
+
+            return `<tr class="border-b border-zinc-800/60 ${dead ? 'bg-zinc-800/50 text-zinc-500' : 'hover:bg-zinc-800/25'}">
+                <td class="px-2 py-1.5">
+                    <div class="flex items-center gap-1.5">
+                        ${dead ? '<span title="Умер" class="text-zinc-500">💀</span>' : ''}
+                        ${nameCell}
+                    </div>
+                </td>
+                <td class="px-1 py-1.5 text-center bg-red-950/15">${critCellInput(ch, 'c1atk')}</td>
+                <td class="px-1 py-1.5 text-center bg-red-950/15">${critCellInput(ch, 'c1chk')}</td>
+                <td class="px-2 py-1.5 text-center font-bold ${dead ? 'text-zinc-500' : 'text-red-200'}">${sum1}</td>
+                <td class="px-1 py-1.5 text-center bg-emerald-950/15">${critCellInput(ch, 'c20atk')}</td>
+                <td class="px-1 py-1.5 text-center bg-emerald-950/15">${critCellInput(ch, 'c20chk')}</td>
+                <td class="px-2 py-1.5 text-center font-bold ${dead ? 'text-zinc-500' : 'text-emerald-200'}">${sum20}</td>
+                <td class="px-2 py-1.5 text-center font-mono text-xs whitespace-nowrap">${shareHtml}</td>
+                <td class="px-1 py-1.5 text-right whitespace-nowrap">
+                    ${admin ? `<button onclick="toggleCritDead('${ch.id}')" title="${dead ? 'Вернуть в живые' : 'Отметить умершим'}"
+                            class="text-xs px-1 text-zinc-500 ${dead ? 'hover:text-emerald-300' : 'hover:text-zinc-200'}">💀</button>
+                        <button onclick="deleteCritChar('${ch.id}')" title="Удалить из таблицы"
+                            class="text-xs px-1 text-zinc-600 hover:text-red-400">🗑</button>` : ''}
+                </td>
+            </tr>`;
+        }
+
+        function renderCritTable() {
+            const box = document.getElementById('critBody');
+            if (!box) return;
+
+            const admin = userRole === 'admin';
+            const addBtn = document.getElementById('critAddWrap');
+            if (addBtn) addBtn.classList.toggle('hidden', !admin);
+
+            const chars = critTableOf().characters;
+            if (!chars.length) {
+                box.innerHTML = `<p class="text-sm text-zinc-500 text-center py-10">`
+                    + (admin ? 'Таблица пуста. Нажмите «＋ Персонаж».' : 'Таблица пока пуста.')
+                    + `</p>`;
+                return;
+            }
+
+            const t = critTotals(chars);
+            const all1 = t.c1atk + t.c1chk;
+            const all20 = t.c20atk + t.c20chk;
+            const tShare = critShare(all1, all20);
+
+            const alive = chars.filter(c => !c.dead);
+            const at = critTotals(alive);
+            const alive1 = at.c1atk + at.c1chk;
+            const alive20 = at.c20atk + at.c20chk;
+            const aliveShare = critShare(alive1, alive20);
+
+            const th = 'px-2 py-2 text-[11px] font-cinzel uppercase tracking-wider';
+
+            box.innerHTML = `
+                <table class="w-full text-sm border-collapse min-w-[760px]">
+                    <thead>
+                        <tr class="border-b border-zinc-700">
+                            <th rowspan="2" class="${th} text-left text-zinc-300">Персонаж</th>
+                            <th colspan="3" class="${th} text-red-300 border-b border-zinc-800">КРИТ 1 — провал</th>
+                            <th colspan="3" class="${th} text-emerald-300 border-b border-zinc-800">КРИТ 20 — успех</th>
+                            <th rowspan="2" class="${th} text-amber-300">Итог<br><span class="text-[9px] font-normal normal-case tracking-normal text-zinc-500">% провал / успех</span></th>
+                            <th rowspan="2" class="w-14"></th>
+                        </tr>
+                        <tr class="border-b border-zinc-800">
+                            <th class="${th} text-[10px] text-zinc-500">атаки</th>
+                            <th class="${th} text-[10px] text-zinc-500">проверки</th>
+                            <th class="${th} text-[10px] text-zinc-500">всего</th>
+                            <th class="${th} text-[10px] text-zinc-500">атаки</th>
+                            <th class="${th} text-[10px] text-zinc-500">проверки</th>
+                            <th class="${th} text-[10px] text-zinc-500">всего</th>
+                        </tr>
+                    </thead>
+                    <tbody>${chars.map(critRowHtml).join('')}</tbody>
+                    <tfoot>
+                        <tr class="border-t-2 border-amber-500/40 bg-zinc-950 font-bold">
+                            <td class="px-2 py-2 font-cinzel text-amber-300">Вся партия</td>
+                            <td class="px-2 py-2 text-center text-red-200">${t.c1atk}</td>
+                            <td class="px-2 py-2 text-center text-red-200">${t.c1chk}</td>
+                            <td class="px-2 py-2 text-center text-red-300">${all1}</td>
+                            <td class="px-2 py-2 text-center text-emerald-200">${t.c20atk}</td>
+                            <td class="px-2 py-2 text-center text-emerald-200">${t.c20chk}</td>
+                            <td class="px-2 py-2 text-center text-emerald-300">${all20}</td>
+                            <td class="px-2 py-2 text-center font-mono text-xs text-amber-300">${tShare === null ? '—' : tShare + '% / ' + (100 - tShare) + '%'}</td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-3 text-[11px] text-zinc-500">
+                    <span>Итог — доля провалов среди всех критов персонажа (1 и 20 вместе).</span>
+                    <span>💀 серым — умершие.</span>
+                    ${alive.length !== chars.length
+                        ? `<span class="text-zinc-400">Живых ${alive.length} из ${chars.length}: ${alive1} провал. / ${alive20} успех.${aliveShare === null ? '' : ' (' + aliveShare + '%)'}</span>`
+                        : ''}
+                </div>
+            `;
+        }
+
+        function saveCritTable() {
+            socket.emit('save_crit_table', { critTable: critTableOf(), password: writePassword() });
+        }
+
+        function bumpCrit(id, field, delta) {
+            if (userRole !== 'admin') return;
+            const ch = critTableOf().characters.find(c => c.id === id);
+            if (!ch || CRIT_FIELDS.indexOf(field) === -1) return;
+            ch[field] = Math.max(0, critNum(ch[field]) + delta);
+            saveCritTable();
+            renderCritTable();
+        }
+
+        function setCrit(id, field, value) {
+            if (userRole !== 'admin') return;
+            const ch = critTableOf().characters.find(c => c.id === id);
+            if (!ch || CRIT_FIELDS.indexOf(field) === -1) return;
+            ch[field] = Math.max(0, Math.trunc(Number(value) || 0));
+            saveCritTable();
+            renderCritTable();
+        }
+
+        function addCritChar() {
+            if (userRole !== 'admin') return;
+            const name = prompt('Имя персонажа:', '');
+            if (name === null) return;
+            const clean = name.trim();
+            if (!clean) return;
+            critTableOf().characters.push({
+                id: genId(), name: clean,
+                c1atk: 0, c1chk: 0, c20atk: 0, c20chk: 0,
+                dead: false
+            });
+            saveCritTable();
+            renderCritTable();
+        }
+
+        function renameCritChar(id) {
+            if (userRole !== 'admin') return;
+            const ch = critTableOf().characters.find(c => c.id === id);
+            if (!ch) return;
+            const name = prompt('Имя персонажа:', ch.name);
+            if (name === null || !name.trim()) return;
+            ch.name = name.trim();
+            saveCritTable();
+            renderCritTable();
+        }
+
+        function toggleCritDead(id) {
+            if (userRole !== 'admin') return;
+            const ch = critTableOf().characters.find(c => c.id === id);
+            if (!ch) return;
+            ch.dead = !ch.dead;
+            saveCritTable();
+            renderCritTable();
+        }
+
+        function deleteCritChar(id) {
+            if (userRole !== 'admin') return;
+            const ch = critTableOf().characters.find(c => c.id === id);
+            if (!ch) return;
+            if (!confirm('Удалить «' + ch.name + '» из таблицы критов?')) return;
+            allData.critTable.characters = critTableOf().characters.filter(c => c.id !== id);
+            saveCritTable();
+            renderCritTable();
         }
 
         // ============================================================
