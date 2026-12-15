@@ -2034,10 +2034,10 @@
           "id": "05ffd44e-bfa9-46a7-9db3-ee09c3acb5a6",
           "name": "Кошелёк",
           "balances": {
-            "cp": 50,
-            "sp": 10,
-            "gp": 10,
-            "pp": 10
+            "cp": 8,
+            "sp": 2,
+            "gp": 1484,
+            "pp": 0
           },
           "note": ""
         }
@@ -2908,15 +2908,50 @@
           "id": "74c832d6-4c04-4bed-bfc3-379126f75f63",
           "name": "Кошелёк",
           "balances": {
+            "cp": 2,
+            "sp": 3,
+            "gp": 326,
+            "pp": 0
+          },
+          "note": ""
+        },
+        {
+          "id": "8ba8a37c-4a24-4f59-8f37-315496875c78",
+          "name": "Сумка хранения",
+          "balances": {
             "cp": 0,
             "sp": 0,
-            "gp": 0,
+            "gp": 3072,
+            "pp": 0
+          },
+          "note": ""
+        },
+        {
+          "id": "dedcd8cf-ce68-4001-a3a9-32f33da4bb9a",
+          "name": "Поместье",
+          "balances": {
+            "cp": 0,
+            "sp": 0,
+            "gp": 1438,
             "pp": 0
           },
           "note": ""
         }
       ],
-      "owed": [],
+      "owed": [
+        {
+          "id": "9cd83ebd-33b6-4289-aad7-085f57bb0c6f",
+          "who": "Идалин",
+          "balances": {
+            "cp": 0,
+            "sp": 0,
+            "gp": 9623,
+            "pp": 0
+          },
+          "note": "За артефакт ",
+          "createdAt": "2026-12-15T14:12:23.028Z"
+        }
+      ],
       "owes": []
     }
   },
@@ -3052,110 +3087,110 @@
       {
         "id": "9acae1e6-3f10-4667-bfb5-739a7c16fe41",
         "name": "Артур",
+        "dead": false,
         "c1atk": 6,
         "c1chk": 11,
         "c20atk": 1,
-        "c20chk": 13,
-        "dead": false
+        "c20chk": 13
       },
       {
         "id": "93bcd2ad-da05-4b7c-8883-75300ebfe4d5",
         "name": "Иллия",
+        "dead": false,
         "c1atk": 11,
         "c1chk": 76,
         "c20atk": 11,
-        "c20chk": 63,
-        "dead": false
+        "c20chk": 63
       },
       {
         "id": "98e73c18-7317-455f-b94a-e35fc2accc9e",
         "name": "Диана",
+        "dead": false,
         "c1atk": 54,
         "c1chk": 139,
         "c20atk": 92,
-        "c20chk": 141,
-        "dead": false
+        "c20chk": 141
       },
       {
         "id": "146b85c4-9d77-4f7b-aa85-9796589a1076",
         "name": "Идалин",
+        "dead": false,
         "c1atk": 12,
         "c1chk": 130,
         "c20atk": 9,
-        "c20chk": 107,
-        "dead": false
+        "c20chk": 107
       },
       {
         "id": "b335a8ef-ae2f-43fc-b5d8-3cd86266e51d",
         "name": "Кайя",
+        "dead": false,
         "c1atk": 1,
         "c1chk": 3,
         "c20atk": 0,
-        "c20chk": 2,
-        "dead": false
+        "c20chk": 2
       },
       {
         "id": "89b91699-80b3-48f7-99ad-3ddb0fce068c",
         "name": "Кинг",
+        "dead": false,
         "c1atk": 0,
         "c1chk": 2,
         "c20atk": 1,
-        "c20chk": 2,
-        "dead": false
+        "c20chk": 2
       },
       {
         "id": "58e7bb97-7f8d-47e5-b03a-94baee85148f",
         "name": "Уру",
+        "dead": false,
         "c1atk": 0,
         "c1chk": 0,
         "c20atk": 2,
-        "c20chk": 0,
-        "dead": false
+        "c20chk": 0
       },
       {
         "id": "bb52a45a-17be-40a2-9da2-7d424ac9346b",
         "name": "Данхейм",
+        "dead": false,
         "c1atk": 1,
         "c1chk": 10,
         "c20atk": 1,
-        "c20chk": 4,
-        "dead": false
+        "c20chk": 4
       },
       {
         "id": "81663694-8f77-4b21-87da-e6d823cb99d9",
         "name": "Фумиацу",
+        "dead": false,
         "c1atk": 0,
         "c1chk": 0,
         "c20atk": 0,
-        "c20chk": 1,
-        "dead": false
+        "c20chk": 1
       },
       {
         "id": "0103ca81-31da-4dab-9805-d18864a44aec",
         "name": "Тед",
+        "dead": false,
         "c1atk": 0,
         "c1chk": 2,
         "c20atk": 1,
-        "c20chk": 3,
-        "dead": false
+        "c20chk": 3
       },
       {
         "id": "2164e54a-1cf9-4208-b9c4-3862367f3b84",
         "name": "Филдо",
+        "dead": false,
         "c1atk": 0,
         "c1chk": 0,
         "c20atk": 0,
-        "c20chk": 2,
-        "dead": false
+        "c20chk": 2
       },
       {
         "id": "c995f063-4360-4624-ab5e-04a75b4eaafd",
         "name": "Грид корабль",
+        "dead": false,
         "c1atk": 1,
         "c1chk": 0,
         "c20atk": 3,
-        "c20chk": 0,
-        "dead": false
+        "c20chk": 0
       }
     ]
   }
