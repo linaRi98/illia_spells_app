@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru" class="dark" data-theme="gold">
+<html lang="ru" class="dark" data-theme="gold" data-light="0">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -148,6 +148,180 @@
         .note-item.is-active { border-color: color-mix(in srgb, var(--acc-500) 60%, transparent);
             background: color-mix(in srgb, var(--acc-500) 14%, #09090b); }
         #noteBody { min-height: 320px; line-height: 1.65; resize: vertical; }
+        /* ================= СВЕТЛАЯ ТЕМА =================
+           Включается атрибутом data-light="1" на <html> — кнопкой ☀/🌙 в шапке.
+           Классы Tailwind в разметке не переписываем: перекрашиваем их отсюда.
+           Селектор html[data-light="1"] .класс сильнее обычного .класса из
+           Tailwind, поэтому порядок правил в <head> не важен. */
+        html[data-light="1"] { color-scheme: light; }
+        html[data-light="1"][data-theme="gold"]   { --acc-300:#92400e; --acc-400:#b45309; --acc-500:#f59e0b; --acc-600:#d97706; --acc-950:#fdf0c8; }
+        html[data-light="1"][data-theme="purple"] { --acc-300:#6d28d9; --acc-400:#7c3aed; --acc-500:#8b5cf6; --acc-600:#7c3aed; --acc-950:#efe4ff; }
+        html[data-light="1"][data-theme="blue"]   { --acc-300:#1d4ed8; --acc-400:#2563eb; --acc-500:#3b82f6; --acc-600:#2563eb; --acc-950:#dfeaff; }
+
+        html[data-light="1"] body { background-color: #f2ead7; color: #1c1917; }
+        html[data-light="1"] ::-webkit-scrollbar-track { background: #e8dfc9; }
+        html[data-light="1"] ::-webkit-scrollbar-thumb { background: #c3b48f; }
+
+        /* фоны */
+        html[data-light="1"] .bg-zinc-950 { background-color: #fffcf4; }
+        html[data-light="1"] .bg-zinc-900 { background-color: #f8f1e1; }
+        html[data-light="1"] .bg-zinc-800 { background-color: #e9dec6; }
+        html[data-light="1"] .bg-zinc-700 { background-color: #d9cbb0; }
+        html[data-light="1"] .bg-zinc-950\/60 { background-color: rgba(255,252,244,.65); }
+        html[data-light="1"] .bg-zinc-950\/80 { background-color: rgba(255,252,244,.86); }
+        html[data-light="1"] .bg-zinc-900\/40 { background-color: rgba(248,241,225,.45); }
+        html[data-light="1"] .bg-zinc-900\/60 { background-color: rgba(248,241,225,.66); }
+        html[data-light="1"] .bg-zinc-900\/80 { background-color: rgba(248,241,225,.86); }
+        html[data-light="1"] .bg-zinc-900\/90 { background-color: rgba(248,241,225,.92); }
+        html[data-light="1"] .bg-zinc-900\/95 { background-color: rgba(248,241,225,.96); }
+        html[data-light="1"] .bg-zinc-800\/50 { background-color: rgba(233,222,198,.55); }
+        html[data-light="1"] .bg-zinc-800\/25 { background-color: rgba(233,222,198,.3); }
+        html[data-light="1"] .hover\:bg-zinc-700:hover { background-color: #d9cbb0; }
+        html[data-light="1"] .hover\:bg-zinc-800:hover { background-color: #e3d7bc; }
+        html[data-light="1"] .hover\:bg-zinc-800\/25:hover { background-color: rgba(233,222,198,.35); }
+
+        /* текст */
+        html[data-light="1"] .text-zinc-100 { color: #1c1917; }
+        html[data-light="1"] .text-zinc-200 { color: #292524; }
+        html[data-light="1"] .text-zinc-300 { color: #44403c; }
+        html[data-light="1"] .text-zinc-400 { color: #57534e; }
+        html[data-light="1"] .text-zinc-500 { color: #6f675c; }
+        html[data-light="1"] .text-zinc-600 { color: #756d5f; }
+        html[data-light="1"] .hover\:text-white:hover { color: #1c1917; }
+        html[data-light="1"] .hover\:text-zinc-200:hover { color: #292524; }
+        html[data-light="1"] .hover\:text-zinc-400:hover { color: #44403c; }
+        html[data-light="1"] .placeholder-zinc-500::placeholder { color: #8f8679; }
+
+        /* рамки */
+        html[data-light="1"] .border-zinc-800 { border-color: #d9ccb1; }
+        html[data-light="1"] .border-zinc-700 { border-color: #cbbd9f; }
+        html[data-light="1"] .border-zinc-600\/50 { border-color: rgba(181,165,131,.6); }
+        html[data-light="1"] .border-zinc-800\/60 { border-color: rgba(217,204,177,.7); }
+        html[data-light="1"] .border-zinc-800\/70 { border-color: rgba(217,204,177,.75); }
+        html[data-light="1"] .border-zinc-800\/80 { border-color: rgba(217,204,177,.85); }
+        html[data-light="1"] .hover\:border-zinc-700:hover { border-color: #cbbd9f; }
+        html[data-light="1"] .hover\:border-zinc-500:hover { border-color: #a39172; }
+
+        /* градиенты карточек: тёмное окончание градиента → светлое */
+        html[data-light="1"] .from-zinc-900 { --tw-gradient-from: #f8f1e1; }
+        html[data-light="1"] .via-zinc-900 { --tw-gradient-via: #f8f1e1; }
+        html[data-light="1"] .via-zinc-950 { --tw-gradient-via: #fffcf4; }
+        html[data-light="1"] .to-zinc-900 { --tw-gradient-to: #f8f1e1; }
+
+        /* акцентные (золотые/фиолетовые) утилиты — через переменные персонажа */
+        html[data-light="1"] .text-amber-200 { color: var(--acc-300); }
+        html[data-light="1"] .text-amber-300 { color: var(--acc-300); }
+        html[data-light="1"] .text-amber-400 { color: var(--acc-400); }
+        html[data-light="1"] .text-amber-500 { color: var(--acc-500); }
+        html[data-light="1"] .text-amber-300\/40 { color: color-mix(in srgb, var(--acc-300) 45%, transparent); }
+        html[data-light="1"] .text-amber-300\/80 { color: color-mix(in srgb, var(--acc-300) 85%, transparent); }
+        html[data-light="1"] .hover\:text-amber-200:hover { color: var(--acc-300); }
+        html[data-light="1"] .hover\:text-amber-300:hover { color: var(--acc-300); }
+        html[data-light="1"] .hover\:text-amber-400:hover { color: var(--acc-400); }
+        html[data-light="1"] .bg-amber-500 { background-color: var(--acc-500); }
+        html[data-light="1"] .bg-amber-500\/15 { background-color: color-mix(in srgb, var(--acc-500) 15%, transparent); }
+        html[data-light="1"] .bg-amber-500\/20 { background-color: color-mix(in srgb, var(--acc-500) 20%, transparent); }
+        html[data-light="1"] .bg-amber-500\/25 { background-color: color-mix(in srgb, var(--acc-500) 25%, transparent); }
+        html[data-light="1"] .bg-amber-600 { background-color: var(--acc-600); }
+        html[data-light="1"] .bg-amber-600\/80 { background-color: color-mix(in srgb, var(--acc-600) 90%, transparent); }
+        html[data-light="1"] .bg-amber-950 { background-color: var(--acc-950); }
+        html[data-light="1"] .bg-amber-950\/40 { background-color: color-mix(in srgb, var(--acc-950) 60%, transparent); }
+        html[data-light="1"] .bg-amber-950\/80 { background-color: color-mix(in srgb, var(--acc-950) 90%, transparent); }
+        html[data-light="1"] .bg-amber-950\/85 { background-color: color-mix(in srgb, var(--acc-950) 95%, transparent); }
+        html[data-light="1"] .hover\:bg-amber-500:hover { background-color: var(--acc-500); }
+        html[data-light="1"] .border-amber-400 { border-color: var(--acc-400); }
+        html[data-light="1"] .border-amber-500 { border-color: var(--acc-500); }
+        html[data-light="1"] .border-amber-500\/40 { border-color: color-mix(in srgb, var(--acc-500) 40%, transparent); }
+        html[data-light="1"] .border-amber-500\/50 { border-color: color-mix(in srgb, var(--acc-500) 50%, transparent); }
+        html[data-light="1"] .border-amber-500\/60 { border-color: color-mix(in srgb, var(--acc-500) 60%, transparent); }
+        html[data-light="1"] .border-amber-600 { border-color: var(--acc-600); }
+        html[data-light="1"] .border-amber-600\/50 { border-color: color-mix(in srgb, var(--acc-600) 50%, transparent); }
+        html[data-light="1"] .border-amber-600\/60 { border-color: color-mix(in srgb, var(--acc-600) 60%, transparent); }
+        html[data-light="1"] .border-amber-700\/50 { border-color: color-mix(in srgb, var(--acc-600) 50%, transparent); }
+        html[data-light="1"] .border-amber-900 { border-color: color-mix(in srgb, var(--acc-500) 45%, transparent); }
+        html[data-light="1"] .border-amber-900\/50 { border-color: color-mix(in srgb, var(--acc-500) 45%, transparent); }
+        html[data-light="1"] .hover\:border-amber-400:hover { border-color: var(--acc-400); }
+        html[data-light="1"] .hover\:border-amber-500:hover { border-color: var(--acc-500); }
+        html[data-light="1"] .hover\:border-amber-600\/50:hover { border-color: color-mix(in srgb, var(--acc-600) 50%, transparent); }
+        html[data-light="1"] .accent-amber-500 { accent-color: var(--acc-500); }
+
+        html[data-light="1"] .text-purple-300 { color: var(--acc-300); }
+        html[data-light="1"] .text-purple-400 { color: var(--acc-400); }
+        html[data-light="1"] .text-purple-300\/40 { color: color-mix(in srgb, var(--acc-300) 45%, transparent); }
+        html[data-light="1"] .bg-purple-500 { background-color: var(--acc-500); }
+        html[data-light="1"] .bg-purple-500\/20 { background-color: color-mix(in srgb, var(--acc-500) 20%, transparent); }
+        html[data-light="1"] .bg-purple-500\/25 { background-color: color-mix(in srgb, var(--acc-500) 25%, transparent); }
+        html[data-light="1"] .bg-purple-600 { background-color: var(--acc-600); }
+        html[data-light="1"] .bg-purple-900 { background-color: var(--acc-600); }
+        html[data-light="1"] .bg-purple-950 { background-color: var(--acc-950); }
+        html[data-light="1"] .bg-purple-950\/40 { background-color: color-mix(in srgb, var(--acc-950) 60%, transparent); }
+        html[data-light="1"] .bg-purple-950\/60 { background-color: color-mix(in srgb, var(--acc-950) 80%, transparent); }
+        html[data-light="1"] .hover\:bg-purple-900:hover { background-color: var(--acc-600); }
+        html[data-light="1"] .border-purple-400 { border-color: var(--acc-400); }
+        html[data-light="1"] .border-purple-500 { border-color: var(--acc-500); }
+        html[data-light="1"] .border-purple-500\/40 { border-color: color-mix(in srgb, var(--acc-500) 40%, transparent); }
+        html[data-light="1"] .border-purple-500\/50 { border-color: color-mix(in srgb, var(--acc-500) 50%, transparent); }
+        html[data-light="1"] .border-purple-500\/60 { border-color: color-mix(in srgb, var(--acc-500) 60%, transparent); }
+        html[data-light="1"] .border-purple-600 { border-color: var(--acc-600); }
+        html[data-light="1"] .border-purple-600\/50 { border-color: color-mix(in srgb, var(--acc-600) 50%, transparent); }
+        html[data-light="1"] .border-purple-700\/60 { border-color: color-mix(in srgb, var(--acc-500) 50%, transparent); }
+        html[data-light="1"] .border-purple-900 { border-color: color-mix(in srgb, var(--acc-500) 45%, transparent); }
+        html[data-light="1"] .border-purple-900\/40 { border-color: color-mix(in srgb, var(--acc-500) 35%, transparent); }
+        html[data-light="1"] .border-purple-900\/50 { border-color: color-mix(in srgb, var(--acc-500) 45%, transparent); }
+        html[data-light="1"] .border-purple-900\/60 { border-color: color-mix(in srgb, var(--acc-500) 50%, transparent); }
+        html[data-light="1"] .hover\:border-purple-500:hover { border-color: var(--acc-500); }
+
+        /* смысловые цвета: «куплено», «в планах», удаление */
+        html[data-light="1"] .text-emerald-200 { color: #065f46; }
+        html[data-light="1"] .text-emerald-300 { color: #047857; }
+        html[data-light="1"] .text-emerald-400 { color: #059669; }
+        html[data-light="1"] .text-red-200 { color: #991b1b; }
+        html[data-light="1"] .text-red-300 { color: #b91c1c; }
+        html[data-light="1"] .text-red-400 { color: #dc2626; }
+        html[data-light="1"] .text-blue-300 { color: #1d4ed8; }
+        html[data-light="1"] .text-orange-300 { color: #9a3412; }
+        html[data-light="1"] .text-slate-200 { color: #334155; }
+        html[data-light="1"] .hover\:text-emerald-200:hover { color: #065f46; }
+        html[data-light="1"] .hover\:text-emerald-300:hover { color: #047857; }
+        html[data-light="1"] .hover\:text-red-300:hover { color: #b91c1c; }
+        html[data-light="1"] .hover\:text-red-400:hover { color: #dc2626; }
+        html[data-light="1"] .bg-emerald-950\/15 { background-color: rgba(16,185,129,.12); }
+        html[data-light="1"] .bg-emerald-950\/60 { background-color: #d9f2e4; }
+        html[data-light="1"] .bg-emerald-950\/80 { background-color: #d1efdf; }
+        html[data-light="1"] .bg-emerald-950\/85 { background-color: #c9ecd9; }
+        html[data-light="1"] .bg-emerald-950\/90 { background-color: #d8f3e5; }
+        html[data-light="1"] .bg-blue-950\/60 { background-color: #dbe8fb; }
+        html[data-light="1"] .bg-blue-950\/80 { background-color: #d5e5fb; }
+        html[data-light="1"] .bg-red-950\/15 { background-color: rgba(220,38,38,.10); }
+        html[data-light="1"] .bg-red-950\/80 { background-color: #fde2e2; }
+        html[data-light="1"] .bg-red-950\/90 { background-color: #fce4e4; }
+        html[data-light="1"] .bg-red-900 { background-color: #dc2626; }
+        html[data-light="1"] .bg-red-900\/50 { background-color: rgba(220,38,38,.14); }
+        html[data-light="1"] .hover\:bg-red-900:hover { background-color: #b91c1c; }
+        html[data-light="1"] .hover\:bg-red-900\/50:hover { background-color: rgba(220,38,38,.14); }
+        html[data-light="1"] .border-emerald-600\/50 { border-color: rgba(5,150,105,.5); }
+        html[data-light="1"] .border-emerald-600\/60 { border-color: rgba(5,150,105,.6); }
+        html[data-light="1"] .border-emerald-800\/70 { border-color: rgba(4,120,87,.55); }
+        html[data-light="1"] .border-blue-600\/50 { border-color: rgba(37,99,235,.5); }
+        html[data-light="1"] .border-blue-600\/60 { border-color: rgba(37,99,235,.6); }
+        html[data-light="1"] .border-red-700\/60 { border-color: rgba(185,28,28,.55); }
+        html[data-light="1"] .border-red-800\/70 { border-color: rgba(153,27,27,.55); }
+        html[data-light="1"] .border-red-900\/50 { border-color: rgba(153,27,27,.4); }
+        html[data-light="1"] .border-orange-800\/50 { border-color: rgba(154,52,18,.4); }
+        html[data-light="1"] .border-slate-400\/40 { border-color: rgba(100,116,139,.45); }
+
+        /* свои классы из <style> — у них цвета прямо в CSS */
+        html[data-light="1"] .view-btn { border-color: #d9ccb1; background: #fbf5e7; color: #57534e; }
+        html[data-light="1"] .view-btn:hover { color: #1c1917; border-color: #cbbd9f; }
+        html[data-light="1"] #mapStage { background: #e9dfc7; }
+        html[data-light="1"] .map-pin .pin-dot { background: rgba(255,252,244,.9); box-shadow: 0 2px 8px rgba(60,45,20,.35); }
+        html[data-light="1"] .map-pin:hover .pin-dot, html[data-light="1"] .map-pin.is-selected .pin-dot { background: #fffdf7; }
+        html[data-light="1"] .map-pin .pin-label { color: #1c1917; background: rgba(255,252,244,.9); }
+        html[data-light="1"] .note-item { border-color: #d9ccb1; background: #fbf5e7; }
+        html[data-light="1"] .note-item:hover { border-color: #cbbd9f; }
+        html[data-light="1"] .note-item.is-active { background: color-mix(in srgb, var(--acc-500) 18%, #fbf5e7); }
+        html[data-light="1"] #newsBanner { background: #fffdf7 !important; color: #1c1917 !important; }
+
     </style>
 </head>
 <body id="bodyRoot" class="min-h-screen flex flex-col justify-between selection:bg-amber-500 selection:text-black relative">
@@ -185,6 +359,12 @@
                     <button onclick="switchChar('diana')" id="charBtnDiana" class="px-3 py-1.5 rounded-md text-xs font-cinzel font-bold transition">Колдун Диана</button>
                 </div>
 
+                <!-- личные настройки вида: светлая тема и размер шрифта. Видны всем, хранятся в браузере -->
+                <div class="flex items-center gap-1 bg-zinc-950 border border-zinc-800 rounded-lg p-1" title="Оформление">
+                    <button id="lightThemeBtn" onclick="toggleLightTheme()" class="px-2 py-1 rounded-md text-xs text-zinc-300 hover:text-amber-300 transition" title="Светлая или тёмная тема">☀️</button>
+                    <button id="fontSizeBtn" onclick="cycleFontSize()" class="px-2 py-1 rounded-md text-xs font-bold text-zinc-300 hover:text-amber-300 transition" title="Размер шрифта">A</button>
+                </div>
+
                 <div id="adminDataControls" class="hidden items-center gap-2">
                     <button onclick="exportData()" class="bg-zinc-800 hover:bg-zinc-700 text-amber-300 border border-amber-500/40 font-cinzel font-bold px-3 py-2 rounded-lg shadow transition text-xs flex items-center gap-1">
                         📥 Экспорт
@@ -193,6 +373,9 @@
                         📤 Импорт
                         <input type="file" id="importFile" accept=".json" onchange="importData(event)" class="hidden">
                     </label>
+                    <button onclick="openActivityModal()" class="bg-zinc-800 hover:bg-zinc-700 text-amber-300 border border-amber-500/40 font-cinzel font-bold px-3 py-2 rounded-lg shadow transition text-xs flex items-center gap-1" title="Кто что менял — последние правки">
+                        📜 Журнал
+                    </button>
                 </div>
 
                 <button id="viewAsBtn" onclick="openViewAsModal()" title="Посмотреть сайт глазами игрока" class="hidden bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 font-cinzel font-bold px-3 py-2 rounded-lg shadow transition flex items-center gap-1.5 text-xs">
@@ -323,6 +506,9 @@
         <div id="quickTabsContainer" class="flex items-center gap-1.5 overflow-x-auto pb-2 border-b border-zinc-800">
             <button onclick="switchTab('all')" id="tab-btn-all" class="tab-btn px-3.5 py-2 rounded-lg font-cinzel text-xs font-semibold whitespace-nowrap transition bg-amber-500/20 text-amber-400 border border-amber-500/50 shadow">
                 📚 Все (<span id="count-all">0</span>)
+            </button>
+            <button onclick="switchTab('favorite')" id="tab-btn-favorite" class="tab-btn px-3.5 py-2 rounded-lg font-cinzel text-xs font-semibold whitespace-nowrap transition bg-zinc-900 text-zinc-400 border border-zinc-800">
+                ★ Избранное (<span id="count-favorite">0</span>)
             </button>
             <div id="preparedTabsGroup" class="flex items-center gap-1.5">
                 <button onclick="switchTab('prepared')" id="tab-btn-prepared" class="tab-btn px-3.5 py-2 rounded-lg font-cinzel text-xs font-semibold whitespace-nowrap transition bg-zinc-900 text-zinc-400 border border-zinc-800">
@@ -529,6 +715,16 @@
         <div class="bg-zinc-900 border border-zinc-700 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 md:p-8 shadow-2xl relative">
             <button onclick="closeModal()" class="absolute top-4 right-4 text-zinc-400 hover:text-white text-2xl font-bold bg-zinc-800 hover:bg-zinc-700 w-9 h-9 rounded-full flex items-center justify-center transition">✕</button>
             <div id="modalContent"></div>
+        </div>
+    </div>
+
+    <!-- Журнал правок: виден только администратору -->
+    <div id="activityModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-zinc-900 border border-zinc-700 rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 shadow-2xl relative">
+            <button onclick="closeActivityModal()" class="absolute top-4 right-4 text-zinc-400 hover:text-white text-2xl font-bold bg-zinc-800 hover:bg-zinc-700 w-9 h-9 rounded-full flex items-center justify-center transition">✕</button>
+            <h2 class="text-xl font-bold text-amber-400 font-cinzel mb-2">📜 Журнал правок</h2>
+            <p class="text-xs text-zinc-500 mb-4">Последние изменения: кто и что менял. Виден только администратору.</p>
+            <div id="activityBody" class="space-y-1.5 text-xs"></div>
         </div>
     </div>
 
@@ -1031,6 +1227,53 @@
             bodyRoot.className = `min-h-screen flex flex-col justify-between ${selectionClass} selection:text-black relative`;
         }
 
+        // ---------- светлая тема и размер шрифта (личные настройки, localStorage) ----------
+        const LIGHT_THEME_KEY = 'grimoire.light';
+        const FONT_SIZE_KEY = 'grimoire.fontSize';
+        const FONT_SIZES = [
+            { key: 'small',  px: '14px', label: 'A−', title: 'Шрифт мелкий' },
+            { key: 'normal', px: '',     label: 'A',  title: 'Шрифт обычный' },
+            { key: 'large',  px: '19px', label: 'A+', title: 'Шрифт крупный' }
+        ];
+
+        function applyLightTheme(on) {
+            document.documentElement.setAttribute('data-light', on ? '1' : '0');
+            const btn = document.getElementById('lightThemeBtn');
+            if (btn) {
+                btn.textContent = on ? '🌙' : '☀️';
+                btn.title = on ? 'Сейчас светлая тема — включить тёмную' : 'Сейчас тёмная тема — включить светлую';
+            }
+        }
+        function toggleLightTheme() {
+            const on = document.documentElement.getAttribute('data-light') !== '1';
+            applyLightTheme(on);
+            try { localStorage.setItem(LIGHT_THEME_KEY, on ? '1' : '0'); } catch (e) {}
+        }
+        function currentFontSizeKey() {
+            try { return localStorage.getItem(FONT_SIZE_KEY) || 'normal'; } catch (e) { return 'normal'; }
+        }
+        function applyFontSize(key) {
+            const size = FONT_SIZES.find(s => s.key === key) || FONT_SIZES[1];
+            document.documentElement.style.fontSize = size.px;
+            const btn = document.getElementById('fontSizeBtn');
+            if (btn) {
+                btn.textContent = size.label;
+                btn.title = size.title + ' — нажмите, чтобы изменить';
+            }
+        }
+        function cycleFontSize() {
+            const idx = FONT_SIZES.findIndex(s => s.key === currentFontSizeKey());
+            const next = FONT_SIZES[(idx + 1) % FONT_SIZES.length];
+            try { localStorage.setItem(FONT_SIZE_KEY, next.key); } catch (e) {}
+            applyFontSize(next.key);
+        }
+        function initDisplayPrefs() {
+            let light = false;
+            try { light = localStorage.getItem(LIGHT_THEME_KEY) === '1'; } catch (e) {}
+            applyLightTheme(light);
+            applyFontSize(currentFontSizeKey());
+        }
+
         function updateUIRole() {
             const meta = CHAR_META[activeChar] || CHAR_META.illia;
 
@@ -1173,6 +1416,15 @@
                     ? 'text-emerald-400'
                     : 'text-red-400';
             }
+
+            // «Что нового» — один раз после обновления. В самом первом заходе
+            // не показываем: тогда сравнивать не с чем.
+            if (serverMeta.version) {
+                let seen = null;
+                try { seen = localStorage.getItem('grimoire.seenVersion'); } catch (e) {}
+                if (seen && seen !== serverMeta.version) showNewsBanner(serverMeta.version);
+                try { localStorage.setItem('grimoire.seenVersion', serverMeta.version); } catch (e) {}
+            }
         });
 
         // Если за 1.6 с сервер не представился — почти наверняка работает старая версия.
@@ -1303,6 +1555,8 @@
             document.getElementById('count-all').textContent = spells.length;
             document.getElementById('count-prepared').textContent = spells.filter(s => s.prepared === 'Да').length;
             document.getElementById('count-not_prepared').textContent = spells.filter(s => s.prepared !== 'Да').length;
+            const favCountEl = document.getElementById('count-favorite');
+            if (favCountEl) favCountEl.textContent = spells.filter(s => s.favorite).length;
             
             const goldSpells = spells.filter(s => Number(s.material_cost) > 0);
             document.getElementById('goldMaterialsCount').textContent = goldSpells.length;
@@ -1314,23 +1568,30 @@
             document.getElementById('bp-count-planned').textContent = inventory.filter(i => i.category === 'planned').length;
         }
 
+        // Звёздочка «в избранное»: личная отметка, видна на вкладке «★ Избранное».
+        function toggleFavorite(index, event) {
+            if (event) event.stopPropagation();
+            if (!canEditActive()) return;
+            socket.emit('toggle_favorite', { charType: activeChar, index, password: writePassword() });
+        }
+
         function togglePrepared(index, event) {
             if (event) event.stopPropagation();
-            socket.emit('toggle_prepared', { charType: activeChar, index });
+            socket.emit('toggle_prepared', { charType: activeChar, index, password: writePassword() });
         }
 
         function updateMatStatus(index, status, event) {
             if (event) event.stopPropagation();
-            socket.emit('update_mat_status', { charType: activeChar, index, status });
+            socket.emit('update_mat_status', { charType: activeChar, index, status, password: writePassword() });
         }
 
         function updateMatStatusById(origIndex, status) {
-            socket.emit('update_mat_status', { charType: activeChar, index: origIndex, status });
+            socket.emit('update_mat_status', { charType: activeChar, index: origIndex, status, password: writePassword() });
         }
 
         function updateUserMaterialOwned(index, val, event) {
             if (event) event.stopPropagation();
-            socket.emit('update_material_owned', { charType: activeChar, index, materialOwned: val });
+            socket.emit('update_material_owned', { charType: activeChar, index, materialOwned: val, password: writePassword() });
         }
 
         const SLOT_CONFIGS = {
@@ -1366,7 +1627,7 @@
             const arcana = arcanaOf(charObj);
             const cur = arcana[circle] || { used: false, name: '' };
             arcana[circle] = { used: !cur.used, name: cur.name || '' };
-            socket.emit('update_arcana', { charType: activeChar, arcana });
+            socket.emit('update_arcana', { charType: activeChar, arcana, password: writePassword() });
             renderSlotsPanel();
         }
 
@@ -1378,7 +1639,7 @@
             const name = prompt('Заклинание арканума, ' + circle + ':', cur.name || '');
             if (name === null) return;
             arcana[circle] = { used: !!cur.used, name: name.trim() };
-            socket.emit('update_arcana', { charType: activeChar, arcana });
+            socket.emit('update_arcana', { charType: activeChar, arcana, password: writePassword() });
             renderSlotsPanel();
         }
 
@@ -1406,7 +1667,7 @@
             if (activeChar === 'diana') {
                 const arcana = arcanaOf(charObj);
                 container.innerHTML += `
-                    <p class="text-[11px] text-zinc-500 font-cinzel leading-snug px-1">Ячейки колдуна восстанавливаются на коротком отдыхе.</p>
+                    <p class="text-[11px] text-zinc-500 font-cinzel leading-snug px-1">Ячейки колдуна восстанавливаются на коротком отдыхе. Любое заклинание 1–5 круга тратит ячейку 5 круга.</p>
                 `;
                 container.innerHTML += `
                     <div class="pt-1">
@@ -1450,6 +1711,91 @@
                     </div>
                 `;
             });
+
+            // Долгий отдых: вернуть все ячейки разом — только владельцу (и админу).
+            // У колдуна ячейки возвращает короткий отдых — так и подписываем кнопку.
+            if (canEditActive()) {
+                const restLabel = activeChar === 'diana' ? 'Короткий отдых' : 'Долгий отдых';
+                container.innerHTML += `
+                    <button onclick="longRest()" class="w-full bg-amber-600/80 hover:bg-amber-500 text-black font-cinzel font-bold text-xs px-3 py-2 rounded-lg transition" title="Вернуть все ячейки и арканумы">🌙 ${restLabel} — вернуть ячейки</button>
+                `;
+            }
+        }
+
+        // session-tracker: долгий отдых и расход ячеек прямо из карточки заклинания.
+        function longRest() {
+            const charObj = allData[activeChar];
+            if (!charObj || !canEditActive()) return;
+            const restName = activeChar === 'diana' ? 'Короткий отдых' : 'Долгий отдых';
+            if (!confirm(restName + ': вернуть все ячейки?')) return;
+            const pwd = writePassword();
+
+            if (Object.keys(charObj.slots || {}).length) {
+                charObj.slots = {};
+                socket.emit('update_slots', { charType: activeChar, slots: charObj.slots, password: pwd });
+            }
+            if (activeChar === 'diana') {
+                const arcana = arcanaOf(charObj);
+                let changed = false;
+                ARCANA_CIRCLES.forEach(c => {
+                    if (arcana[c] && arcana[c].used) {
+                        arcana[c] = { used: false, name: arcana[c].name || '' };
+                        changed = true;
+                    }
+                });
+                if (changed) socket.emit('update_arcana', { charType: activeChar, arcana, password: pwd });
+            }
+            renderSlotsPanel();
+            showToast('🌙 ' + restName + ': ячейки возвращены', 'ok');
+        }
+
+        // Быстрая отметка расхода: «Сотворить» на карточке тратит ячейку круга.
+        // У колдуна 6–9 круги — это арканумы, а не ячейки.
+        function castSpell(index, event) {
+            if (event) event.stopPropagation();
+            if (!canEditActive()) return;
+            const charObj = allData[activeChar];
+            const spell = charObj && charObj.spells ? charObj.spells[index] : null;
+            if (!spell) return;
+            const circle = spell.circle || '';
+            if (!circle || circle === 'Заговор') return;
+
+            if (activeChar === 'diana' && ARCANA_CIRCLES.includes(circle)) {
+                const arcana = arcanaOf(charObj);
+                const cur = arcana[circle] || { used: false, name: '' };
+                if (cur.used) {
+                    showToast('Арканум «' + circle + '» уже использован — нужен долгий отдых', 'error');
+                    return;
+                }
+                arcana[circle] = { used: true, name: cur.name || spell.name || '' };
+                socket.emit('update_arcana', { charType: activeChar, arcana, password: writePassword() });
+                renderSlotsPanel();
+                showToast('✦ ' + spell.name + ' — арканум ' + circle + ' использован', 'ok');
+                return;
+            }
+
+            // У колдуна все ячейки — пятого круга: заклинания 1–5 круга тратят одну
+            // и ту же ячейку, своя ячейка не заводится. 6–9 круг — Тайнственные
+            // арканумы (отмечено выше).
+            const slotCircle = activeChar === 'diana' ? '5 круг' : circle;
+            const max = slotConfigFor(activeChar)[slotCircle];
+            if (!max) {
+                showToast('Для круга «' + circle + '» ячеек нет', 'error');
+                return;
+            }
+            if (!charObj.slots) charObj.slots = {};
+            const used = charObj.slots[slotCircle] || 0;
+            if (used >= max) {
+                showToast(activeChar === 'diana'
+                    ? 'Ячейки колдуна закончились — нужен отдых'
+                    : 'Ячейки круга «' + circle + '» закончились — нужен долгий отдых', 'error');
+                return;
+            }
+            charObj.slots[slotCircle] = used + 1;
+            socket.emit('update_slots', { charType: activeChar, slots: charObj.slots, password: writePassword() });
+            renderSlotsPanel();
+            const spentLabel = activeChar === 'diana' ? 'колдуна (5 круг)' : circle;
+            showToast('✨ ' + spell.name + ' — потрачена ячейка ' + spentLabel, 'ok');
         }
 
         function toggleSlot(circle, slotNum) {
@@ -1461,14 +1807,14 @@
             } else {
                 charObj.slots[circle] = slotNum;
             }
-            socket.emit('update_slots', { charType: activeChar, slots: charObj.slots });
+            socket.emit('update_slots', { charType: activeChar, slots: charObj.slots, password: writePassword() });
         }
 
         function changeSorceryPoints(delta) {
             const charObj = allData[activeChar] || { sorceryPoints: 0 };
             let current = charObj.sorceryPoints || 0;
             current = Math.max(0, current + delta);
-            socket.emit('update_sorcery_points', { charType: activeChar, points: current });
+            socket.emit('update_sorcery_points', { charType: activeChar, points: current, password: writePassword() });
         }
 
         // ============================================================
@@ -1716,6 +2062,7 @@
                     if (currentTab === 'prepared' && s.prepared !== 'Да') return false;
                     if (currentTab === 'not_prepared' && s.prepared === 'Да') return false;
                 }
+                if (currentTab === 'favorite' && !s.favorite) return false;
                 const circles = ['Заговор', '1 круг', '2 круг', '3 круг', '4 круг', '5 круг', '6 круг', '7 круг', '8 круг', '9 круг'];
                 if (circles.includes(currentTab) && s.circle !== currentTab) return false;
 
@@ -1805,6 +2152,27 @@
                     `;
                 }
 
+                // «Сотворить» — быстрая отметка расхода: тратит ячейку круга заклинания.
+                let castTitle = 'Отметить, что ячейка этого круга потрачена';
+                if (activeChar === 'diana') {
+                    castTitle = ARCANA_CIRCLES.includes(spell.circle)
+                        ? 'Отметить, что этот арканум использован'
+                        : 'Отметить, что потрачена ячейка колдуна (5 круг)';
+                }
+                let castButtonHTML = '';
+                if (canEditActive() && spell.circle && spell.circle !== 'Заговор') {
+                    castButtonHTML = `<button onclick="castSpell(${origIndex}, event)" class="px-2.5 py-1 rounded-lg text-xs font-cinzel font-bold transition bg-zinc-800 text-amber-300 border border-amber-700/50 hover:bg-amber-500 hover:text-black" title="${castTitle}">✨ Сотворить</button>`;
+                }
+
+                // Звёздочка «избранное»: у своего персонажа — кнопка, у чужого видна только отметка.
+                const isFav = !!spell.favorite;
+                let favButtonHTML = '';
+                if (canEditActive()) {
+                    favButtonHTML = `<button onclick="toggleFavorite(${origIndex}, event)" class="px-2 py-1 rounded-lg text-base leading-none transition ${isFav ? 'text-amber-400 hover:text-amber-300' : 'text-zinc-600 hover:text-amber-400'}" title="${isFav ? 'Убрать из избранного' : 'В избранное'}" aria-label="${isFav ? 'Убрать из избранного' : 'В избранное'}">${isFav ? '★' : '☆'}</button>`;
+                } else if (isFav) {
+                    favButtonHTML = `<span class="px-1 text-base leading-none text-amber-400" title="Избранное">★</span>`;
+                }
+
                 // Compact view mode: clean vertical row with proper spacing, without "В наличии:" label
                 if (viewMode === 'compact') {
                     card.className = `border rounded-xl px-5 py-3.5 shadow-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 transition hover:border-amber-400 cursor-pointer ${cardStyle}`;
@@ -1815,6 +2183,8 @@
                         </div>
                         <div class="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-end" onclick="event.stopPropagation()">
                             ${hasCost ? `<input type="text" value="${owned}" onchange="updateUserMaterialOwned(${origIndex}, this.value, event)" placeholder="в наличии..." class="bg-zinc-950 border border-zinc-700 rounded px-2.5 py-1 text-xs text-zinc-100 w-32">` : ''}
+                            ${favButtonHTML}
+                            ${castButtonHTML}
                             ${prepButtonHTML}
                         </div>
                     `;
@@ -1861,7 +2231,10 @@
                                 <span class="text-xs font-cinzel px-2.5 py-1 rounded bg-zinc-800 text-amber-300 border border-zinc-700">${spell.circle}</span>
                                 <h3 class="text-xl font-bold text-zinc-100 font-cinzel mt-2 group-hover:text-amber-400 transition">${spell.name}</h3>
                             </div>
-                            ${prepButtonHTML}
+                            <div class="flex flex-col items-end gap-2">
+                                <div class="flex items-center gap-1">${favButtonHTML}${prepButtonHTML}</div>
+                                ${castButtonHTML}
+                            </div>
                         </div>
 
                         <div class="flex flex-wrap gap-2 text-xs text-zinc-300 mb-3">
@@ -2505,9 +2878,18 @@
             const note = currentNote();
             if (!note) return;
             if (!confirm('Удалить заметку «' + (note.title || 'Без названия') + '»?')) return;
-            socket.emit('delete_note', { charType: activeChar, id: note.id, password: writePassword() });
+            // Помним, что удаляем: пока тост на экране, заметку можно вернуть.
+            // Сервер создаст её заново с новым id — заголовок и текст сохранятся.
+            const charType = activeChar;
+            const savedNote = { title: note.title || 'Без названия', body: note.body || '' };
+            const pwd = writePassword();
+            socket.emit('delete_note', { charType, id: note.id, password: pwd });
             currentNoteId = null;
             setTimeout(renderNotes, 80);
+            showToast('Заметка удалена', 'ok', {
+                label: 'Отменить',
+                fn: () => socket.emit('save_note', { charType, title: savedNote.title, body: savedNote.body, password: pwd })
+            });
         }
 
         document.addEventListener('keydown', (event) => {
@@ -2515,13 +2897,24 @@
                 event.preventDefault();
                 if (currentView === 'notes') saveCurrentNote(true);
             }
+            // «/» — быстрый переход в поиск по заклинаниям (как на многих сайтах).
+            if (event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+                const tag = event.target && event.target.tagName ? event.target.tagName.toLowerCase() : '';
+                const typing = tag === 'input' || tag === 'textarea' || tag === 'select' || (event.target && event.target.isContentEditable);
+                const search = document.getElementById('searchInput');
+                if (!typing && search && currentView === 'grimoire') {
+                    event.preventDefault();
+                    search.focus();
+                    search.select();
+                }
+            }
             if (event.key === 'Escape' && document.getElementById('mapPinModal').style.display === 'flex') {
                 closePinModal();
             }
         });
 
         // ================= УВЕДОМЛЕНИЯ =================
-        function showToast(message, kind) {
+        function showToast(message, kind, action) {
             let container = document.getElementById('toastContainer');
             if (!container) {
                 container = document.createElement('div');
@@ -2533,15 +2926,106 @@
             const palette = kind === 'error'
                 ? 'border-red-800/70 bg-red-950/90 text-red-200'
                 : 'border-emerald-800/70 bg-emerald-950/90 text-emerald-200';
-            toast.className = `px-4 py-2.5 rounded-lg border shadow-2xl text-sm font-cinzel ${palette}`;
-            toast.textContent = message;
-            container.appendChild(toast);
-            setTimeout(() => {
+            toast.className = `px-4 py-2.5 rounded-lg border shadow-2xl text-sm font-cinzel flex items-center gap-3 ${palette}`;
+
+            const label = document.createElement('span');
+            label.textContent = message;
+            toast.appendChild(label);
+
+            let timer = null;
+            let closed = false;
+            const dismiss = () => {
+                if (closed) return;
+                closed = true;
+                clearTimeout(timer);
                 toast.style.transition = 'opacity .25s';
                 toast.style.opacity = '0';
                 setTimeout(() => toast.remove(), 260);
-            }, kind === 'error' ? 5200 : 2600);
+            };
+
+            // Кнопка действия: «Отменить» — пока тост на экране, удаление можно вернуть.
+            if (action && typeof action.fn === 'function') {
+                const btn = document.createElement('button');
+                btn.textContent = action.label || 'Отменить';
+                btn.className = 'ml-auto underline font-bold text-amber-300 hover:text-amber-200 whitespace-nowrap';
+                btn.onclick = () => {
+                    dismiss();
+                    action.fn();
+                };
+                toast.appendChild(btn);
+            }
+
+            container.appendChild(toast);
+            timer = setTimeout(dismiss, action ? (action.ttl || 9500) : (kind === 'error' ? 5200 : 2600));
         }
+
+        // Короткая сводка «что нового» внизу экрана: показывается один раз
+        // после обновления версии, чтобы люди заметили изменения.
+        const VERSION_NEWS = {
+            '4.7-light-fav': [
+                '★ Звёздочка на заклинании — и вкладка «★ Избранное» со своими.',
+                '☀️ Светлая тема: кнопка в шапке (сохраняется в браузере).',
+                '🔠 Размер шрифта: кнопка «A» в шапке — мелкий, обычный, крупный.',
+                'Колдун: любое заклинание 1–5 круга тратит ячейку 5 круга.',
+                'Кошелёк: перевод считает все монеты по курсу 10:1.'
+            ],
+            '4.6-session': [
+                'Своё можно отменить: после удаления в уведомлении есть кнопка «Отменить».',
+                'На карточке заклинания — «✨ Сотворить»: тратит ячейку круга.',
+                'В панели ячеек — «🌙 Долгий отдых»: возвращает все ячейки разом.',
+                'Кошелёк: «⇄ Перевод» золота другому персонажу.',
+                'У администратора — журнал правок: кто что менял.'
+            ]
+        };
+
+        function showNewsBanner(version) {
+            const items = VERSION_NEWS[version];
+            if (!items || document.getElementById('newsBanner')) return;
+            const bar = document.createElement('div');
+            bar.id = 'newsBanner';
+            bar.style.cssText = 'position:fixed;left:16px;right:16px;bottom:16px;z-index:85;max-width:520px;margin:0 auto;background:#18181b;border:1px solid #a16207;border-radius:16px;padding:14px 44px 14px 16px;box-shadow:0 20px 50px rgba(0,0,0,.6);font-size:13px;line-height:1.55;color:#e4e4e7';
+            bar.innerHTML = '<div style="color:#fbbf24;font-family:Cinzel,serif;font-weight:700;margin-bottom:6px">Что нового в версии ' + escapeHtml(version) + '</div>'
+                + '<ul style="margin:0;padding-left:18px">' + items.map(t => '<li>' + escapeHtml(t) + '</li>').join('') + '</ul>';
+            const close = document.createElement('button');
+            close.textContent = '✕';
+            close.setAttribute('aria-label', 'Скрыть');
+            close.style.cssText = 'position:absolute;top:10px;right:12px;color:#a1a1aa;font-size:16px;background:transparent;border:0;cursor:pointer';
+            close.onclick = () => bar.remove();
+            bar.appendChild(close);
+            document.body.appendChild(bar);
+            setTimeout(() => { if (bar.parentNode) bar.remove(); }, 20000);
+        }
+
+        // ---------- журнал правок (только админ) ----------
+        function openActivityModal() {
+            if (userRole !== 'admin') return;
+            document.getElementById('activityModal').classList.remove('hidden');
+            document.getElementById('activityBody').innerHTML = '<p class="text-zinc-500">Загружаем…</p>';
+            socket.emit('get_activity', { password: writePassword() });
+        }
+        function closeActivityModal() {
+            document.getElementById('activityModal').classList.add('hidden');
+        }
+        function fmtActivityTime(iso) {
+            const d = new Date(iso);
+            if (isNaN(d.getTime())) return '';
+            const p = n => String(n).padStart(2, '0');
+            return p(d.getDate()) + '.' + p(d.getMonth() + 1) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+        }
+        socket.on('activity_log', (list) => {
+            const host = document.getElementById('activityBody');
+            if (!host) return;
+            if (!Array.isArray(list) || !list.length) {
+                host.innerHTML = '<p class="text-zinc-500">Пока пусто.</p>';
+                return;
+            }
+            host.innerHTML = list.slice().reverse().map(e => `
+                <div class="flex flex-wrap gap-x-3 gap-y-0.5 bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2">
+                    <span class="text-zinc-500 shrink-0 font-mono">${escapeHtml(fmtActivityTime(e.at))}</span>
+                    <span class="text-amber-300 shrink-0">${escapeHtml(e.who || '')}</span>
+                    <span class="text-zinc-300">${escapeHtml(e.text || '')}</span>
+                </div>`).join('');
+        });
 
         function showServerOutdatedBanner() {
             if (document.getElementById('serverOutdatedBanner')) return;
@@ -2779,6 +3263,40 @@
             });
         }
 
+        // Перевод золота другому персонажу. Сумма уходит с первого счёта, где хватает
+        // золота, и приходит на первый счёт получателя — считает сервер.
+        function walletTransferBlock() {
+            const others = Object.keys(CHAR_META).filter(k => k !== activeChar);
+            const options = others.map(k => `<option value="${k}">${escapeHtml((CHAR_META[k] || {}).title || k)}</option>`).join('');
+            return `
+                <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-4 flex flex-wrap items-end gap-3">
+                    <div class="text-amber-300 font-cinzel text-sm font-bold self-center">⇄ Перевод</div>
+                    <label class="text-[11px] text-zinc-500 font-cinzel">Кому
+                        <select id="transferTo" class="block mt-1 bg-zinc-900 border border-zinc-800 rounded px-2 py-1.5 text-xs text-zinc-200">${options}</select>
+                    </label>
+                    <label class="text-[11px] text-zinc-500 font-cinzel">Золота, зм
+                        <input id="transferAmount" type="number" min="1" step="1" value="" class="block mt-1 w-28 bg-zinc-900 border border-zinc-800 rounded px-2 py-1.5 text-xs text-zinc-200">
+                    </label>
+                    <button onclick="walletTransfer()" class="bg-amber-600 hover:bg-amber-500 text-black font-cinzel font-bold px-3 py-1.5 rounded-lg text-xs">Перевести</button>
+                    <span class="text-[11px] text-zinc-500 self-center">из любых монет по курсу — получателю на первый счёт</span>
+                </div>`;
+        }
+
+        function walletTransfer() {
+            if (!canEditActive()) return;
+            const toEl = document.getElementById('transferTo');
+            const amountEl = document.getElementById('transferAmount');
+            const to = toEl ? toEl.value : '';
+            const amount = Math.trunc(Number(amountEl ? amountEl.value : 0));
+            if (!to || to === activeChar) return;
+            if (!Number.isFinite(amount) || amount <= 0) {
+                showToast('Укажите сумму перевода больше нуля', 'error');
+                return;
+            }
+            socket.emit('wallet_transfer', { from: activeChar, to, amount, password: writePassword() });
+            if (amountEl) amountEl.value = '';
+        }
+
         function coinRow(accId, balances, editable, onChange) {
             return `<div class="grid grid-cols-2 gap-2">` + COIN_DEFS.map(c => {
                 const value = Number((balances || {})[c.key]) || 0;
@@ -2891,6 +3409,10 @@
                     ${w.accounts.map(a => accountCard(a, editable)).join('') || '<div class="text-xs text-zinc-600">счетов нет</div>'}
                 </div>
 
+                ${editable ? walletTransferBlock() : ''}
+
+                <p class="text-[11px] text-zinc-500 text-center">Курс монет: 10 медных = 1 серебряная · 10 серебряных = 1 золотая · 10 золотых = 1 платиновая</p>
+
                 ${debtsSection('owed', 'Мне должны', 'Те, кто задолжал персонажу', editable)}
                 ${debtsSection('owes', 'Я должен', 'Долги самого персонажа', editable)}
             `;
@@ -2937,9 +3459,23 @@
                 return;
             }
             if (!confirm('Удалить счёт вместе с его монетами?')) return;
+            const charType = activeChar;
+            const index = w.accounts.findIndex(a => a.id === accId);
+            const removed = w.accounts[index];
+            const pwd = writePassword();
             w.accounts = w.accounts.filter(a => a.id !== accId);
             saveWallet();
             renderWallet();
+            if (!removed) return;
+            showToast('Счёт «' + (removed.name || 'Счёт') + '» удалён', 'ok', {
+                label: 'Отменить',
+                fn: () => {
+                    const wallet = walletOf(charType);
+                    if (wallet.accounts.some(a => a.id === removed.id)) return;
+                    wallet.accounts.splice(Math.min(Math.max(index, 0), wallet.accounts.length), 0, removed);
+                    socket.emit('save_wallet', { charType, wallet, password: pwd });
+                }
+            });
         }
 
         function addWalletDebt(kind) {
@@ -2958,10 +3494,23 @@
         }
         function removeWalletDebt(kind, id) {
             if (!confirm('Удалить эту запись о долге?')) return;
-            const w = walletOf(activeChar);
+            const charType = activeChar;
+            const w = walletOf(charType);
+            const removed = w[kind].find(d => d.id === id);
+            const pwd = writePassword();
             w[kind] = w[kind].filter(d => d.id !== id);
             saveWallet();
             renderWallet();
+            if (!removed) return;
+            showToast('Запись о долге удалена', 'ok', {
+                label: 'Отменить',
+                fn: () => {
+                    const wallet = walletOf(charType);
+                    if (wallet[kind].some(d => d.id === removed.id)) return;
+                    wallet[kind].push(removed);
+                    socket.emit('save_wallet', { charType, wallet, password: pwd });
+                }
+            });
         }
         function setDebtWho(kind, id, value) {
             const d = walletOf(activeChar)[kind].find(x => x.id === id);
@@ -3551,10 +4100,10 @@
                     <td class="py-2 pr-2 w-32">
                         ${editable ? `
                         <div class="flex items-center gap-1 justify-end">
-                            <button onclick="bumpInventoryQty('${i.id}', -1)" class="w-6 h-6 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs">−</button>
+                            <button onclick="bumpInventoryQty('${i.id}', -1)" class="w-8 h-8 rounded-md bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-base shrink-0">−</button>
                             <input type="number" min="0" value="${Number(i.qty) || 0}" onchange="setInventoryQty('${i.id}', this.value); renderBackpackList();"
                                 class="w-14 bg-zinc-950 border border-zinc-800 rounded px-1 py-1 text-center text-sm text-amber-300 focus:outline-none focus:border-amber-500">
-                            <button onclick="bumpInventoryQty('${i.id}', 1)" class="w-6 h-6 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs">+</button>
+                            <button onclick="bumpInventoryQty('${i.id}', 1)" class="w-8 h-8 rounded-md bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-base shrink-0">+</button>
                         </div>` : `<div class="text-right text-sm text-amber-300">${Number(i.qty) || 0}</div>`}
                     </td>
                     <td class="py-2 pr-3 w-14 text-xs text-zinc-500">${escapeHtml(i.unit || 'шт')}</td>
@@ -3585,16 +4134,21 @@
 
         function deleteInventoryItemById(id) {
             if (!confirm('Удалить предмет?')) return;
-            socket.emit('delete_inventory_item', {
-                charType: activeChar,
-                id,
-                password: writePassword()
+            const charType = activeChar;
+            const item = ((allData[charType] || {}).inventory || []).find(i => i.id === id);
+            const pwd = writePassword();
+            socket.emit('delete_inventory_item', { charType, id, password: pwd });
+            if (!item) return;
+            showToast('Предмет «' + item.name + '» убран', 'ok', {
+                label: 'Отменить',
+                fn: () => socket.emit('add_inventory_item', { charType, item, password: pwd })
             });
         }
 
         // стартовое состояние
         setTheme('gold');
         switchView('grimoire');
+        initDisplayPrefs();
 
 </script>
 </body>
