@@ -409,6 +409,9 @@
     <!-- Main Content -->
     <main id="viewGrimoire" class="flex-grow max-w-7xl w-full mx-auto px-4 py-6 flex flex-col gap-6">
 
+        <!-- Параметры анкеты выбранного персонажа из Roll20 (HP, КД, уровень…). Заполняет мост -->
+        <div id="roll20StatsCard" class="hidden bg-zinc-900/90 border border-sky-500/30 rounded-xl p-3 shadow-xl text-xs"></div>
+
         <!-- Filters -->
         <div class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-4 shadow-xl flex flex-col gap-4">
             <div class="flex flex-col md:flex-row gap-4 items-center justify-between">
@@ -690,7 +693,30 @@
             </div>
             <button id="critAddWrap" onclick="addCritChar()" class="hidden ml-auto bg-amber-600 hover:bg-amber-500 text-black font-cinzel font-bold px-3 py-1.5 rounded-lg text-xs">＋ Персонаж</button>
         </div>
+
+        <!-- Очередь хода из Roll20: сюда мост пишет turnorder из Turn Tracker -->
+        <div id="roll20TurnCard" class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-4 shadow-xl">
+            <div class="flex flex-wrap items-center gap-2 mb-2">
+                <span class="text-lg">⚔️</span>
+                <h3 class="text-sm font-cinzel font-bold text-amber-400">Ход боя</h3>
+                <span class="text-[11px] text-zinc-500">из Roll20 · очередь хода, первый — ходит сейчас</span>
+            </div>
+            <div id="roll20TurnOrder" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
         <div id="critBody" class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-4 shadow-xl overflow-x-auto"></div>
+
+        <!-- Лента бросков из Roll20: сюда пишет мост grimoire-r20.user.js -->
+        <div class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-4 shadow-xl">
+            <div class="flex flex-wrap items-center gap-2 mb-2">
+                <span class="text-lg">🎲</span>
+                <h3 class="text-sm font-cinzel font-bold text-amber-400">Броски из Roll20</h3>
+                <span class="text-[11px] text-zinc-500">мост: grimoire-r20.user.js</span>
+                <select id="roll20GameFilter" onchange="setRoll20GameFilter(this.value)" class="hidden bg-zinc-950 border border-zinc-700 rounded px-2 py-1 text-[11px] text-zinc-200" title="Показать броски одной игры"></select>
+                <button id="roll20ClearBtn" onclick="clearRoll20Rolls()" class="hidden ml-auto text-xs px-2 py-1 rounded-md border border-zinc-700 text-zinc-400 hover:text-red-300 hover:border-red-500/40 transition">Очистить</button>
+            </div>
+            <div id="roll20Feed" class="space-y-0.5"></div>
+        </div>
     </main>
 
     <!-- Floating Spell Slots & Sorcery Points Panel -->
@@ -1333,6 +1359,7 @@
             renderSpells();
             if (currentView === 'notes') renderNotes();
             if (currentView === 'map') renderMapPins();
+            renderRoll20Stats();
         }
 
         function switchChar(charType) {
@@ -2564,18 +2591,24 @@
             if (view === 'notes') renderNotes();
             if (view === 'world') renderWorld();
             if (view === 'wallet') renderWallet();
-            if (view === 'crit') renderCritTable();
+            if (view === 'grimoire') renderRoll20Stats();
+            if (view === 'crit') { renderCritTable(); renderRoll20Feed(); renderRoll20TurnOrder(); }
         }
 
         function renderAllPages() {
             if (!Array.isArray(allData.mapPins)) allData.mapPins = [];
             if (!allData.world || !Array.isArray(allData.world.countries)) allData.world = { countries: [] };
             if (!allData.critTable || !Array.isArray(allData.critTable.characters)) allData.critTable = { characters: [] };
+            if (!allData.roll20 || typeof allData.roll20 !== 'object') allData.roll20 = {};
+            if (!Array.isArray(allData.roll20.rolls)) allData.roll20.rolls = [];
+            if (!Array.isArray(allData.roll20.turnorder)) allData.roll20.turnorder = [];
+            if (!Array.isArray(allData.roll20.stats)) allData.roll20.stats = [];
             if (currentView === 'map') renderMapPins();
             if (currentView === 'notes') renderNotes();
             if (currentView === 'world') renderWorld();
             if (currentView === 'wallet') renderWallet();
-            if (currentView === 'crit') renderCritTable();
+            if (currentView === 'crit') { renderCritTable(); renderRoll20Feed(); renderRoll20TurnOrder(); }
+            renderRoll20Stats();
             renderWallet();
             renderWorld();
         }
@@ -2962,6 +2995,51 @@
         // Короткая сводка «что нового» внизу экрана: показывается один раз
         // после обновления версии, чтобы люди заметили изменения.
         const VERSION_NEWS = {
+            '4.16-roll20-bridge-renamed': [
+                '📛 Файл моста снова переименован: теперь это grimoire-r20.user.js (был grimoire-roll20-bridge.user.js). Код тот же, версия 1.5.1 — в Tampermonkey встанет поверх старого.',
+                '🩺 Всё остальное без изменений: броски из листов разбираются (карты и массивы), дубли склеиваются по rollid, служебный «0d20» пропускается.'
+            ],
+            '4.15-roll20-sheet-parse': [
+                '🎲 Броски из листов теперь разбираются. Roll20 шлёт их объектами-картами ({"0": …}) вместо массивов — раньше разбор их пропускал, отсюда «1d20 → 5» без числа кубика. Мост 1.5.0 понимает и карты, и массивы.',
+                '🔢 В ленте снова видны настоящие d20 и итог: бросок «1d20+4[Proficiency]+2[dexterity]» → d20 1, итог 7, провал; «1d20+6» с 14 → итог 20.',
+                '🧹 Дубли убраны: id броска теперь берётся из rollid Roll20 — одинаков во всех копиях сообщения (кадр «новый» и кадр «обновление»), поэтому одна запись броска больше не двоится.',
+                '🚫 Служебная запись «0d20+…» (модификатор шаблона, dice: 0) пропускается — в ленту не попадает.'
+            ],
+            '4.14-roll20-bridge-renamed': [
+                '📛 Файл моста переименован: теперь он называется grimoire-r20.user.js (был roll20-bridge.user.js). Сам скрипт тот же, версия 1.4.1 — в Tampermonkey он встанет поверх старого.',
+                '🩺 Всё остальное как в 4.13: самопроверка моста (hello / ws / stats / raw) и просмотр проб по /api/roll20/probe.'
+            ],
+            '4.13-roll20-bridge-diag': [
+                '🩺 Мост 1.4.0: самопроверка. При запуске шлёт «привет» (версия, адрес страницы, в какой рамке), при открытии сокета — его адрес, раз в 15 с — сводку: сколько кадров сокета увидел мост и сколько разобрал.',
+                '📡 Первые несколько непонятных кадров сокета тоже уходят на сервер (вид пробы raw) — по ним видно, каким форматом Roll20 шлёт броски из листов.',
+                '🔌 В /api/health добавлены port (порт сервера — сверь с адресом в мосту) и roll20KeyRequired. Проба теперь пишется в консоль сервера строкой «📡 проба моста».'
+            ],
+            '4.12-roll20-bridge-fix': [
+                '🔧 Мост 1.3.0: разбор сообщений Roll20 стал универсальным — кубики ищутся по признаку (sides + results), поэтому броски из листов находятся в любом формате (inlinerolls массивом, объектом или строкой).',
+                '🩺 Диагностика: если сообщение похоже на бросок из листа / очередь хода / атрибут анкеты, но не разобралось — мост шлёт образец на сервер. Открой в браузере /api/roll20/probe и пришли текст — по нему поправим разбор.',
+                '⚔️ «Ход боя» и блок «Из Roll20» теперь ловят очередь хода и атрибуты даже без поля type — по признакам (pr/id у записей, characterid у атрибутов).'
+            ],
+            '4.11-roll20-turn-stats': [
+                '🎲 Броски из листов персонажей (roll template, в том числе «To GM») теперь попадают в ленту «Броски из Roll20» — раньше ловились только /roll-броски.',
+                '⚔️ Вкладка «Криты» → панель «Ход боя»: очередь хода из Roll20, первый в списке подсвечен как «сейчас».',
+                '📋 Над гримуаром — блок «Из Roll20»: HP, КД, уровень, скорость из анкеты выбранного персонажа (сопоставление по имени).',
+                'Мост 1.2.0 ловит inlinerolls, turnorder и атрибуты листов; список полей — константа STAT_FIELDS в шапке grimoire-r20.user.js.'
+            ],
+            '4.10-roll20-game': [
+                '🏷 Броски из Roll20 подписаны названием игры: в ленте — бейдж игры, над лентой — фильтр «Все игры / конкретная».',
+                'Мост определяет игру сам (заголовок вкладки Roll20 / название на странице); если не вышло — впишите название в константу GAME в шапке grimoire-r20.user.js.',
+                'API: /api/roll20/rolls?game=… фильтрует по игре и возвращает список игр.'
+            ],
+            '4.9-roll20-crit': [
+                '🎲 Бросок 20 или 1 из ленты Roll20 теперь записывается в таблицу критов одним нажатием: выберите персонажа и нажмите «⚔ атака» или «🎯 проверка».',
+                'Записанный бросок помечается «✓», повторно его не зачесть.',
+                'Записывать могут только администратор; кто из таблицы подставится по имени бросившего.'
+            ],
+            '4.8-roll20': [
+                '🎲 На вкладке «Криты» — лента «Броски из Roll20»: броски из чата Roll20 прилетают на сайт через мост grimoire-r20.user.js.',
+                'Мост для Tampermonkey лежит рядом с server.js — установите его и укажите адрес сайта вверху скрипта.',
+                'Ленту бросков может очистить администратор (кнопка «Очистить»).'
+            ],
             '4.7-light-fav': [
                 '★ Звёздочка на заклинании — и вкладка «★ Избранное» со своими.',
                 '☀️ Светлая тема: кнопка в шапке (сохраняется в браузере).',
@@ -3897,6 +3975,194 @@
                             class="text-xs px-1 text-zinc-600 hover:text-red-400">🗑</button>` : ''}
                 </td>
             </tr>`;
+        }
+
+        // ================= БРОСКИ ИЗ ROLL20 =================
+        function roll20Rolls() {
+            if (!allData.roll20 || !Array.isArray(allData.roll20.rolls)) return [];
+            return allData.roll20.rolls;
+        }
+
+        function roll20Time(at) {
+            const d = new Date(at);
+            if (isNaN(d.getTime())) return '';
+            return d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function roll20Bust(r) {
+            const d20 = Array.isArray(r.d20) ? r.d20 : [];
+            if (d20.indexOf(20) !== -1) return '<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] font-bold whitespace-nowrap">КРИТ 20</span>';
+            if (d20.indexOf(1) !== -1) return '<span class="px-1.5 py-0.5 rounded bg-red-500/20 text-red-300 border border-red-500/40 text-[10px] font-bold whitespace-nowrap">ПРОВАЛ 1</span>';
+            return '';
+        }
+
+        const ROLL20_FIELD_LABELS = {
+            c1atk: 'крит 1 · атака', c1chk: 'крит 1 · проверка',
+            c20atk: 'крит 20 · атака', c20chk: 'крит 20 · проверка'
+        };
+
+        // Кто из таблицы критов соответствует имени из Roll20 (без учёта регистра и пробелов).
+        function roll20CharFor(who) {
+            const name = String(who || '').trim().toLowerCase();
+            if (!name) return null;
+            const chars = critTableOf().characters;
+            return chars.find(c => String(c.name || '').trim().toLowerCase() === name) || null;
+        }
+
+        // Что показать справа в строке броска: «✓ записано: …» или (админу) выбор персонажа и кнопки.
+        function roll20RecordBox(r) {
+            if (r.recorded) {
+                return `<span class="ml-auto px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 border border-zinc-700 text-[10px] whitespace-nowrap" title="Записано в таблицу критов">✓ ${escapeHtml(r.recorded.charName || '')} · ${escapeHtml(ROLL20_FIELD_LABELS[r.recorded.field] || r.recorded.field)}</span>`;
+            }
+            if (userRole !== 'admin' || (r.crit !== 'success' && r.crit !== 'fail')) return '';
+            const chars = critTableOf().characters;
+            if (!chars.length) {
+                return `<span class="ml-auto text-[10px] text-zinc-500">добавьте персонажа в таблицу критов</span>`;
+            }
+            const match = roll20CharFor(r.who);
+            const opts = chars.map(c => `<option value="${escapeHtml(c.id)}"${match && match.id === c.id ? ' selected' : ''}>${escapeHtml(c.name)}</option>`).join('');
+            const btn = 'px-1.5 py-0.5 rounded border border-zinc-700 bg-zinc-900 text-zinc-300 hover:text-amber-300 hover:border-amber-500/50 text-[10px] transition whitespace-nowrap';
+            return `<span class="ml-auto flex items-center gap-1">`
+                + `<select id="roll20char_${escapeHtml(r.id)}" class="bg-zinc-950 border border-zinc-700 rounded px-1 py-0.5 text-[10px] text-zinc-200" title="Кому из таблицы критов засчитать">${opts}</select>`
+                + `<button onclick="roll20RecordCrit('${escapeHtml(r.id)}','atk')" class="${btn}" title="Записать как атаку">⚔ атака</button>`
+                + `<button onclick="roll20RecordCrit('${escapeHtml(r.id)}','chk')" class="${btn}" title="Записать как проверку">🎯 проверка</button>`
+                + `</span>`;
+        }
+
+        function roll20RecordCrit(rollId, kind) {
+            if (userRole !== 'admin') return;
+            const sel = document.getElementById('roll20char_' + rollId);
+            const charId = sel ? sel.value : '';
+            if (!charId) { alert('Выберите персонажа из таблицы критов.'); return; }
+            socket.emit('roll20_to_crit', { rollId, charId, kind, password: writePassword() });
+        }
+
+        let roll20GameFilterValue = '';
+
+        function setRoll20GameFilter(value) {
+            roll20GameFilterValue = value || '';
+            renderRoll20Feed();
+        }
+
+        // Названия игр, которые встречаются в ленте (по порядку появления).
+        function roll20Games() {
+            const games = [];
+            roll20Rolls().forEach(r => { if (r.game && games.indexOf(r.game) === -1) games.push(r.game); });
+            return games;
+        }
+
+        function renderRoll20Feed() {
+            const box = document.getElementById('roll20Feed');
+            if (!box) return;
+            const clearBtn = document.getElementById('roll20ClearBtn');
+            if (clearBtn) clearBtn.classList.toggle('hidden', userRole !== 'admin');
+
+            const games = roll20Games();
+            if (roll20GameFilterValue && games.indexOf(roll20GameFilterValue) === -1) roll20GameFilterValue = '';
+            const filterEl = document.getElementById('roll20GameFilter');
+            if (filterEl) {
+                if (games.length) {
+                    filterEl.classList.remove('hidden');
+                    filterEl.innerHTML = '<option value="">Все игры</option>'
+                        + games.map(g => `<option value="${escapeHtml(g)}"${g === roll20GameFilterValue ? ' selected' : ''}>${escapeHtml(g)}</option>`).join('');
+                } else {
+                    filterEl.classList.add('hidden');
+                    filterEl.innerHTML = '';
+                }
+            }
+
+            const rolls = roll20Rolls()
+                .filter(r => !roll20GameFilterValue || r.game === roll20GameFilterValue)
+                .slice(-25).reverse();
+            if (!rolls.length) {
+                box.innerHTML = roll20GameFilterValue
+                    ? '<p class="text-xs text-zinc-500 text-center py-4">В этой игре пока нет бросков.</p>'
+                    : '<p class="text-xs text-zinc-500 text-center py-4">Пока пусто. Поставьте мост <b>grimoire-r20.user.js</b> в Tampermonkey и бросьте кубик в чате Roll20.</p>';
+                return;
+            }
+            box.innerHTML = rolls.map(r => {
+                const total = (r.total === null || r.total === undefined)
+                    ? ''
+                    : `<span class="font-mono font-bold text-amber-300">${escapeHtml(r.total)}</span>`;
+                const formula = r.formula ? `<span class="font-mono text-zinc-500">${escapeHtml(r.formula)}</span>` : '';
+                const label = r.label ? `<span class="text-zinc-400">${escapeHtml(r.label)}</span>` : '';
+                return `<div class="flex flex-wrap items-center gap-2 text-xs border-b border-zinc-800/60 last:border-0 py-1.5">`
+                    + `<span class="text-zinc-500 w-10 shrink-0">${escapeHtml(roll20Time(r.at))}</span>`
+                    + `<span class="font-cinzel font-bold text-zinc-200">${escapeHtml(r.who || '—')}</span>`
+                    + (r.game ? `<span class="px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-300 border border-sky-500/30 text-[10px] whitespace-nowrap" title="Игра Roll20">${escapeHtml(r.game)}</span>` : '')
+                    + `${label}${formula}${total}${roll20Bust(r)}`
+                    + roll20RecordBox(r)
+                    + `</div>`;
+            }).join('');
+        }
+
+        function clearRoll20Rolls() {
+            if (userRole !== 'admin') return;
+            if (!confirm('Очистить ленту бросков Roll20?')) return;
+            socket.emit('clear_roll20_rolls', { password: writePassword() });
+        }
+
+        // ================= ХОД БОЯ И АНКЕТЫ ИЗ ROLL20 =================
+        function roll20TurnOrder() {
+            return (allData.roll20 && Array.isArray(allData.roll20.turnorder)) ? allData.roll20.turnorder : [];
+        }
+
+        // Очередь хода: первая запись — тот, кто ходит сейчас (Roll20 прокручивает список при «следующем ходе»).
+        function renderRoll20TurnOrder() {
+            const box = document.getElementById('roll20TurnOrder');
+            if (!box) return;
+            const list = roll20TurnOrder();
+            if (!list.length) {
+                box.innerHTML = '<p class="text-xs text-zinc-500">Очередь хода пуста. Добавьте инициативу в Roll20 (Turn Tracker) — она появится здесь. Нужен мост grimoire-r20.user.js 1.5.0 и перезагрузка вкладки Roll20.</p>';
+                return;
+            }
+            box.innerHTML = list.map((e, i) => {
+                const cur = i === 0;
+                const pr = (e.pr === null || e.pr === undefined) ? '' : `<span class="font-mono text-[11px] ${cur ? 'text-amber-200' : 'text-zinc-400'}">${escapeHtml(e.pr)}</span>`;
+                return `<span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs ${cur ? 'bg-amber-500/20 border-amber-500/60 text-amber-200' : 'bg-zinc-950 border-zinc-800 text-zinc-300'}"${cur ? ' title="Ходит сейчас"' : ''}>`
+                    + (cur ? '<span class="text-[10px] font-bold uppercase tracking-wide text-amber-400">сейчас</span>' : '')
+                    + `<span class="font-cinzel font-bold">${escapeHtml(e.name || '—')}</span>${pr}</span>`;
+            }).join('');
+        }
+
+        // Короткие имена персонажей — по ним параметры анкеты из Roll20 сопоставляются с нашими.
+        const ROLL20_CHAR_NAMES = { illia: 'Иллия', sorcerer: 'Идалин', diana: 'Диана' };
+        const ROLL20_STAT_LABELS = { ac: 'КД', level: 'Уровень', speed: 'Скорость', prof_bonus: 'Мастерство', initiative_bonus: 'Инициатива' };
+
+        function roll20StatsFor(charType) {
+            const list = (allData.roll20 && Array.isArray(allData.roll20.stats)) ? allData.roll20.stats : [];
+            const short = String(ROLL20_CHAR_NAMES[charType] || '').toLowerCase();
+            if (!short) return null;
+            return list.find(s => {
+                const n = String(s.name || '').trim().toLowerCase();
+                return n && (n === short || n.indexOf(short) !== -1);
+            }) || null;
+        }
+
+        function roll20StatVal(attrs, name) {
+            const a = attrs ? attrs[name] : null;
+            return a && a.current !== undefined && a.current !== null ? String(a.current).trim() : '';
+        }
+
+        function renderRoll20Stats() {
+            const box = document.getElementById('roll20StatsCard');
+            if (!box) return;
+            const st = roll20StatsFor(activeChar);
+            if (!st) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+            const attrs = st.attrs || {};
+            const parts = [];
+            const hp = roll20StatVal(attrs, 'hp');
+            // максимум HP: отдельное поле hp_max, а если его нет — max у самого hp
+            const hpMax = roll20StatVal(attrs, 'hp_max') || (attrs.hp && attrs.hp.max ? String(attrs.hp.max).trim() : '');
+            if (hp || hpMax) parts.push(`<span class="text-zinc-400">HP</span> <b class="font-mono text-emerald-300">${escapeHtml(hp || '?')}${hpMax ? ' / ' + escapeHtml(hpMax) : ''}</b>`);
+            ['ac', 'level', 'speed', 'prof_bonus', 'initiative_bonus'].forEach(f => {
+                const v = roll20StatVal(attrs, f);
+                if (v) parts.push(`<span class="text-zinc-400">${escapeHtml(ROLL20_STAT_LABELS[f])}</span> <b class="font-mono text-amber-300">${escapeHtml(v)}</b>`);
+            });
+            if (!parts.length) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+            box.classList.remove('hidden');
+            box.innerHTML = `<span class="text-sky-300 font-cinzel font-bold">🎲 Из Roll20${st.name ? ' · ' + escapeHtml(st.name) : ''}</span>`
+                + `<span class="ml-2 inline-flex flex-wrap items-center gap-x-3 gap-y-1">${parts.join('')}</span>`;
         }
 
         function renderCritTable() {
