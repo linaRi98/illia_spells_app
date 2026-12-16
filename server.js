@@ -12,7 +12,7 @@ const io = new Server(server);
 const PORT = process.env.PORT || 3000;
 const DATA_FILE = path.join(__dirname, 'data.json');
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '42';
-const APP_VERSION = '4.7-light-fav';
+const APP_VERSION = '4.16-roll20-bridge-renamed';
 
 // Три персонажа: жрец, чародей и колдун.
 const CHARS = ['illia', 'sorcerer', 'diana'];
@@ -153,6 +153,8 @@ function emptyData() {
         mapPins: [],
         world: emptyWorld(),
         critTable: emptyCritTable(),
+        // Всё, что присылает мост grimoire-r20.user.js: лента бросков, очередь хода и параметры анкет.
+        roll20: { rolls: [], turnorder: [], stats: [] },
         activity: []          // последние правки: кто что менял. Видит только администратор.
     };
 }
@@ -167,6 +169,9 @@ const GUEST_PASSWORDS = {
 // Имена персонажей для журнала правок.
 const CHAR_TITLES = { illia: 'Иллия', sorcerer: 'Идалин', diana: 'Диана' };
 const ACTIVITY_LIMIT = 200;
+const ROLL20_LIMIT = 300;   // сколько последних бросков из Roll20 храним
+const ROLL20_TURN_LIMIT = 100;  // записей в очереди хода
+const ROLL20_STAT_LIMIT = 60;   // персонажей с параметрами анкет
 
 let allData = emptyData();
 
@@ -284,6 +289,80 @@ function normWorld(input) {
 }
 
 // Приводит любую структуру к ожидаемой форме, не падая на отсутствующих полях.
+// ── Броски из Roll20 ────────────────────────────────────────────────────────────
+// Присылает мост-скрипт (grimoire-r20.user.js): кто, формула, итог, выпавшие d20
+// и признак крита. Это только витрина последних бросков — на остальные данные не влияет.
+function normD20List(input) {
+    if (!Array.isArray(input)) return [];
+    return input.slice(0, 20).map(v => Math.trunc(Number(v))).filter(v => Number.isFinite(v));
+}
+
+function normRoll20Roll(r) {
+    const total = Number(r.total);
+    return {
+        id: asText(r.id, 120).replace(/[^A-Za-z0-9_.:-]/g, '').slice(0, 80) || newId(),
+        at: asText(r.at, 40) || new Date().toISOString(),
+        who: asText(r.who, 120).trim() || 'Неизвестный',
+        label: asText(r.label, 200).trim(),
+        formula: asText(r.formula, 200).trim(),
+        total: Number.isFinite(total) ? total : null,
+        d20: normD20List(r.d20),
+        crit: r.crit === 'success' || r.crit === 'fail' ? r.crit : null,
+        game: asText(r.game, 120).trim(),   // название игры Roll20, откуда бросок (мост подставляет сам)
+        recorded: normRoll20Recorded(r.recorded)
+    };
+}
+
+// Если бросок уже записали в таблицу критов, помним куда: чтобы не записать его дважды
+// и чтобы было видно, какой персонаж и какой столбец получил +1.
+function normRoll20Recorded(input) {
+    if (!input || typeof input !== 'object') return null;
+    const field = CRIT_FIELDS.includes(input.field) ? input.field : '';
+    if (!field) return null;
+    return {
+        charId: asText(input.charId, 120),
+        charName: asText(input.charName, 120).trim(),
+        field,
+        at: asText(input.at, 40) || new Date().toISOString()
+    };
+}
+
+// Запись очереди хода Roll20: имя и инициатива. Первая запись списка — тот, кто ходит сейчас.
+function normTurnOrderEntry(e) {
+    if (!e || typeof e !== 'object') return null;
+    const pr = Number(e.pr);
+    return {
+        name: asText(e.name, 80).trim() || '—',
+        pr: Number.isFinite(pr) ? pr : null
+    };
+}
+
+// Параметры анкет: [{ charId, name, attrs: { hp: { current, max }, ac: { current, max }, … } }]
+function normRoll20Stats(input) {
+    if (!Array.isArray(input)) return [];
+    return input.filter(s => s && typeof s === 'object').slice(0, ROLL20_STAT_LIMIT).map(s => {
+        const attrs = {};
+        const src = (s.attrs && typeof s.attrs === 'object' && !Array.isArray(s.attrs)) ? s.attrs : {};
+        Object.keys(src).slice(0, 40).forEach(k => {
+            const key = asText(k, 60).trim();
+            const v = src[k];
+            if (!key || !v || typeof v !== 'object') return;
+            attrs[key] = { current: asText(v.current, 40).trim(), max: asText(v.max, 40).trim() };
+        });
+        return { charId: asText(s.charId, 120), name: asText(s.name, 120).trim(), attrs };
+    }).filter(s => Object.keys(s.attrs).length);
+}
+
+function normRoll20(input) {
+    const list = input && Array.isArray(input.rolls) ? input.rolls : [];
+    const turn = input && Array.isArray(input.turnorder) ? input.turnorder : [];
+    return {
+        rolls: list.filter(r => r && typeof r === 'object').slice(-ROLL20_LIMIT).map(normRoll20Roll),
+        turnorder: turn.map(normTurnOrderEntry).filter(Boolean).slice(0, ROLL20_TURN_LIMIT),
+        stats: normRoll20Stats(input && input.stats)
+    };
+}
+
 function normalizeData(input) {
     const out = emptyData();
     if (!input || typeof input !== 'object') return out;
@@ -312,6 +391,8 @@ function normalizeData(input) {
     out.world = normWorld(input.world);
 
     out.critTable = normCritTable(input.critTable);
+
+    out.roll20 = normRoll20(input.roll20);
 
     out.mapPins = Array.isArray(input.mapPins)
         ? input.mapPins.filter(p => p && typeof p === 'object').map(p => ({
@@ -348,7 +429,8 @@ function loadData() {
         allData = normalizeData(parsed);
         // Таблица критов появилась в 4.2. Если её в файле ещё нет — сразу записываем,
         // иначе «📥 Экспорт» отдаст файл без таблицы, и после переноса числа заведутся заново.
-        if (!parsed || typeof parsed !== 'object' || !parsed.critTable) {
+        if (!parsed || typeof parsed !== 'object' || !parsed.critTable || !parsed.roll20
+            || !Array.isArray(parsed.roll20.turnorder) || !Array.isArray(parsed.roll20.stats)) {
             saveData();
         }
         const counts = CHARS.map(c => `${c}: ${allData[c].spells.length}`).join(', ');
@@ -420,6 +502,12 @@ app.get('/api/health', (req, res) => {
         mapPins: allData.mapPins.length,
         countries: allData.world.countries.length,
         critChars: allData.critTable.characters.length,
+        roll20Rolls: allData.roll20.rolls.length,
+        roll20TurnOrder: allData.roll20.turnorder.length,
+        roll20Stats: allData.roll20.stats.length,
+        roll20Probe: roll20Probe.length,
+        port: PORT,
+        roll20KeyRequired: Boolean(process.env.ROLL20_KEY),
         dataFile: DATA_FILE,
         dataFileExists: fs.existsSync(DATA_FILE),
         writable,
@@ -451,6 +539,131 @@ app.post('/api/import-data', (req, res) => {
     } catch (e) {
         return res.status(500).json({ success: false, message: e.message });
     }
+});
+
+// ---------------------------------------------------------------- Roll20
+// Мост из браузера (grimoire-r20.user.js) присылает сюда броски из чата Roll20.
+// Если на сервере задан ROLL20_KEY — нужен тот же ключ в заголовке x-roll20-key (или в body.key).
+app.use('/api/roll20', (req, res, next) => {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-roll20-key');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    if (req.method === 'OPTIONS') return res.sendStatus(204);
+    next();
+});
+
+function roll20KeyOk(req) {
+    if (!process.env.ROLL20_KEY) return true;
+    const key = req.get('x-roll20-key') || (req.body && req.body.key) || '';
+    return key === process.env.ROLL20_KEY;
+}
+
+app.post('/api/roll20/rolls', (req, res) => {
+    if (!roll20KeyOk(req)) {
+        return res.status(403).json({ success: false, message: 'Неверный ключ Roll20 (x-roll20-key).' });
+    }
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const incoming = Array.isArray(body.rolls) ? body.rolls : (body.roll ? [body.roll] : []);
+    if (!incoming.length) {
+        return res.status(400).json({ success: false, message: 'Пусто: нужен массив rolls.' });
+    }
+    const known = new Set(allData.roll20.rolls.map(r => r.id));
+    const fresh = [];
+    for (const raw of incoming.slice(0, 100)) {
+        if (!raw || typeof raw !== 'object') continue;
+        const roll = normRoll20Roll(raw);
+        if (known.has(roll.id)) continue;
+        known.add(roll.id);
+        fresh.push(roll);
+    }
+    if (fresh.length) {
+        allData.roll20.rolls.push(...fresh);
+        if (allData.roll20.rolls.length > ROLL20_LIMIT) {
+            allData.roll20.rolls = allData.roll20.rolls.slice(-ROLL20_LIMIT);
+        }
+        if (!saveData()) {
+            return res.status(500).json({ success: false, message: 'Не удалось записать data.json.' });
+        }
+        io.emit('update_data', allData);
+    }
+    return res.json({ success: true, added: fresh.length, total: allData.roll20.rolls.length });
+});
+
+app.get('/api/roll20/rolls', (req, res) => {
+    const limit = clampInt(req.query.limit, 1, ROLL20_LIMIT, 50);
+    const game = asText(req.query.game, 120).trim();
+    const all = allData.roll20.rolls;
+    const games = Array.from(new Set(all.map(r => r.game).filter(Boolean)));
+    const list = game ? all.filter(r => r.game === game) : all;
+    res.json({ rolls: list.slice(-limit), total: list.length, games });
+});
+
+// Очередь хода из Roll20 (мост шлёт её, когда она меняется в Turn Tracker).
+app.post('/api/roll20/turnorder', (req, res) => {
+    if (!roll20KeyOk(req)) {
+        return res.status(403).json({ success: false, message: 'Неверный ключ Roll20 (x-roll20-key).' });
+    }
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    if (!Array.isArray(body.turnorder)) {
+        return res.status(400).json({ success: false, message: 'Нужен массив turnorder.' });
+    }
+    allData.roll20.turnorder = body.turnorder.map(normTurnOrderEntry).filter(Boolean).slice(0, ROLL20_TURN_LIMIT);
+    if (!saveData()) {
+        return res.status(500).json({ success: false, message: 'Не удалось записать data.json.' });
+    }
+    io.emit('update_data', allData);
+    return res.json({ success: true, count: allData.roll20.turnorder.length });
+});
+
+// Параметры анкет персонажей из Roll20 (атрибуты листов: hp, ac, level…).
+app.post('/api/roll20/stats', (req, res) => {
+    if (!roll20KeyOk(req)) {
+        return res.status(403).json({ success: false, message: 'Неверный ключ Roll20 (x-roll20-key).' });
+    }
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    if (!Array.isArray(body.stats)) {
+        return res.status(400).json({ success: false, message: 'Нужен массив stats.' });
+    }
+    allData.roll20.stats = normRoll20Stats(body.stats);
+    if (!saveData()) {
+        return res.status(500).json({ success: false, message: 'Не удалось записать data.json.' });
+    }
+    io.emit('update_data', allData);
+    return res.json({ success: true, count: allData.roll20.stats.length });
+});
+
+// Всё, что мост знает о бое: очередь хода и параметры анкет.
+app.get('/api/roll20/state', (req, res) => {
+    res.json({ turnorder: allData.roll20.turnorder, stats: allData.roll20.stats });
+});
+
+// Диагностика моста: образцы сообщений Roll20, которые не удалось разобрать.
+// Живёт в памяти процесса, в data.json не пишется; читается по GET /api/roll20/probe.
+const roll20Probe = [];
+// Эти виды проб заменяют друг друга (держитcя только последняя), чтобы список не забивался.
+const PROBE_SINGLE_KINDS = ['hello', 'ws', 'stats'];
+app.post('/api/roll20/probe', (req, res) => {
+    if (!roll20KeyOk(req)) {
+        return res.status(403).json({ success: false, message: 'Неверный ключ Roll20 (x-roll20-key).' });
+    }
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const samples = Array.isArray(body.samples) ? body.samples : (body.sample ? [body.sample] : []);
+    samples.forEach(s => {
+        if (!s || typeof s !== 'object') return;
+        const kind = asText(s.kind, 40).trim();
+        if (PROBE_SINGLE_KINDS.includes(kind)) {
+            const i = roll20Probe.findIndex(p => p.kind === kind);
+            if (i !== -1) roll20Probe.splice(i, 1);
+        }
+        roll20Probe.push({ at: new Date().toISOString(), kind, text: asText(s.text, 20000) });
+    });
+    while (roll20Probe.length > 60) roll20Probe.shift();
+    if (samples.length) console.log(`  📡 проба моста: ${samples.map(s => (s && s.kind) || '?').join(', ')} (всего ${roll20Probe.length})`);
+    return res.json({ success: true, stored: roll20Probe.length });
+});
+
+app.get('/api/roll20/probe', (req, res) => {
+    res.json({ samples: roll20Probe });
 });
 
 // ---------------------------------------------------------------- сокеты
@@ -545,11 +758,11 @@ io.on('connection', (socket) => {
     socket.emit('server_meta', {
         version: APP_VERSION,
         chars: CHARS,
-        features: ['notes', 'map', 'world', 'wallet', 'inventory-qty', 'arcana', 'crit', 'session', 'favorites']
+        features: ['notes', 'map', 'world', 'wallet', 'inventory-qty', 'arcana', 'crit', 'session', 'favorites', 'roll20', 'roll20-game', 'roll20-turn', 'roll20-stats', 'roll20-probe']
     });
 
     on(socket, 'get_meta', () => {
-        socket.emit('server_meta', { version: APP_VERSION, chars: CHARS, features: ['notes', 'map', 'world', 'wallet', 'inventory-qty', 'arcana', 'crit', 'session', 'favorites'] });
+        socket.emit('server_meta', { version: APP_VERSION, chars: CHARS, features: ['notes', 'map', 'world', 'wallet', 'inventory-qty', 'arcana', 'crit', 'session', 'favorites', 'roll20', 'roll20-game', 'roll20-turn', 'roll20-stats', 'roll20-probe'] });
     });
 
     // Журнал правок — только администратору.
@@ -618,6 +831,47 @@ io.on('connection', (socket) => {
         allData.critTable = normCritTable(critTable);
         persist(socket, 'save_crit_table');
         io.emit('update_data', allData);
+    });
+
+    // Бросок из ленты Roll20 → +1 в таблицу критов (только администратор).
+    // kind: 'atk' — атака, 'chk' — проверка; столбец выбирается по тому, 20 это или 1.
+    on(socket, 'roll20_to_crit', ({ rollId, charId, kind, password }) => {
+        if (!requireAdmin(socket, password)) return;
+        const roll = allData.roll20.rolls.find(r => r.id === rollId);
+        if (!roll) {
+            socket.emit('server_error', 'Бросок не найден в ленте Roll20 — обновите страницу.');
+            return;
+        }
+        if (roll.crit !== 'success' && roll.crit !== 'fail') {
+            socket.emit('server_error', 'В этом броске нет крита (20 или 1) — записывать нечего.');
+            return;
+        }
+        if (roll.recorded) {
+            socket.emit('server_error', 'Этот бросок уже записан в таблицу критов.');
+            return;
+        }
+        if (kind !== 'atk' && kind !== 'chk') return;
+        const ch = allData.critTable.characters.find(c => c.id === charId);
+        if (!ch) {
+            socket.emit('server_error', 'Персонаж не найден в таблице критов.');
+            return;
+        }
+        const field = (roll.crit === 'success' ? 'c20' : 'c1') + kind;
+        ch[field] = Math.min(999999, (Number(ch[field]) || 0) + 1);
+        roll.recorded = { charId: ch.id, charName: ch.name, field, at: new Date().toISOString() };
+        logActivity(socket, password, 'записал(а) крит из Roll20 в таблицу: ' + ch.name + ' — '
+            + (roll.crit === 'success' ? '20' : '1') + (kind === 'atk' ? ', атака' : ', проверка'));
+        persist(socket, 'roll20_to_crit');
+        io.emit('update_data', allData);
+    });
+
+    // Лента бросков Roll20: очистить может только администратор (сам приём — по REST выше).
+    on(socket, 'clear_roll20_rolls', ({ password }) => {
+        if (!requireAdmin(socket, password)) return;
+        allData.roll20.rolls = [];   // очередь хода и анкеты не трогаем
+        persist(socket, 'clear_roll20_rolls');
+        io.emit('update_data', allData);
+        logActivity(socket, password, 'очистил(а) ленту бросков Roll20');
     });
 
     on(socket, 'update_arcana', ({ charType, arcana, password }) => {
