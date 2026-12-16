@@ -12,7 +12,7 @@ const io = new Server(server);
 const PORT = process.env.PORT || 3000;
 const DATA_FILE = path.join(__dirname, 'data.json');
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '42';
-const APP_VERSION = '4.5-player-edit';
+const APP_VERSION = '4.7-light-fav';
 
 // Три персонажа: жрец, чародей и колдун.
 const CHARS = ['illia', 'sorcerer', 'diana'];
@@ -35,6 +35,24 @@ const COIN_LABELS = { cp: 'Медь', sp: 'Серебро', gp: 'Золото', 
 
 function emptyBalances() {
     return { cp: 0, sp: 0, gp: 0, pp: 0 };
+}
+
+// Курс D&D: 10 медных = 1 серебряная, 10 серебряных = 1 золотая, 10 золотых = 1 платиновая.
+// Поэтому платёж можно собрать из любых монет: считаем всё в меди.
+function copperValue(b) {
+    b = b || {};
+    return (Number(b.cp) || 0) + (Number(b.sp) || 0) * 10 + (Number(b.gp) || 0) * 100 + (Number(b.pp) || 0) * 1000;
+}
+
+// Раскладывает сумму в меди обратно по монетам, от старшей к младшей.
+function coinsFromCopper(total) {
+    const out = emptyBalances();
+    let left = Math.max(0, Math.round(Number(total) || 0));
+    out.pp = Math.floor(left / 1000); left -= out.pp * 1000;
+    out.gp = Math.floor(left / 100); left -= out.gp * 100;
+    out.sp = Math.floor(left / 10); left -= out.sp * 10;
+    out.cp = left;
+    return out;
 }
 
 function emptyWallet() {
@@ -134,7 +152,8 @@ function emptyData() {
         diana: emptyChar(),
         mapPins: [],
         world: emptyWorld(),
-        critTable: emptyCritTable()
+        critTable: emptyCritTable(),
+        activity: []          // последние правки: кто что менял. Видит только администратор.
     };
 }
 
@@ -144,6 +163,10 @@ const GUEST_PASSWORDS = {
     'халидпроклят': 'sorcerer',
     'дианабогиня': 'diana'
 };
+
+// Имена персонажей для журнала правок.
+const CHAR_TITLES = { illia: 'Иллия', sorcerer: 'Идалин', diana: 'Диана' };
+const ACTIVITY_LIMIT = 200;
 
 let allData = emptyData();
 
@@ -299,6 +322,14 @@ function normalizeData(input) {
             type: asText(p.type, 30) || 'место',
             description: asText(p.description, 4000),
             createdAt: asText(p.createdAt, 40) || new Date().toISOString()
+        }))
+        : [];
+
+    out.activity = Array.isArray(input.activity)
+        ? input.activity.filter(a => a && typeof a === 'object').slice(-ACTIVITY_LIMIT).map(a => ({
+            at: asText(a.at, 40),
+            who: asText(a.who, 60),
+            text: asText(a.text, 300)
         }))
         : [];
 
@@ -474,6 +505,30 @@ function canEditChar(socket, charType, password) {
     return guestCharFor(password) === charType;
 }
 
+// Кто это сделал — для журнала правок: админ подписывается как администратор,
+// игрок — именем своего персонажа.
+function actorTitle(socket, password) {
+    if (isAdminRequest(socket, password)) return 'Администратор';
+    const ch = (socket.identity && socket.identity.char) || guestCharFor(password);
+    return ch ? (CHAR_TITLES[ch] || ch) : 'Гость';
+}
+
+// Журнал правок: последние изменения в data.json, старое вытесняется.
+// Одинаковые записи подряд не копим: правка монет шлёт save_wallet на каждое
+// поле, и без склейки журнал бы утонул в «обновил(а) кошелёк».
+function logActivity(socket, password, text) {
+    if (!Array.isArray(allData.activity)) allData.activity = [];
+    const who = actorTitle(socket, password);
+    const now = Date.now();
+    const last = allData.activity[allData.activity.length - 1];
+    if (last && last.who === who && last.text === text && (now - new Date(last.at).getTime()) < 5 * 60 * 1000) {
+        last.at = new Date(now).toISOString();
+        return;
+    }
+    allData.activity.push({ at: new Date(now).toISOString(), who, text: asText(text, 300) });
+    if (allData.activity.length > ACTIVITY_LIMIT) allData.activity = allData.activity.slice(-ACTIVITY_LIMIT);
+}
+
 function validSpellIndex(charType, index) {
     return isCharType(charType)
         && Number.isInteger(index)
@@ -490,11 +545,17 @@ io.on('connection', (socket) => {
     socket.emit('server_meta', {
         version: APP_VERSION,
         chars: CHARS,
-        features: ['notes', 'map', 'world', 'wallet', 'inventory-qty', 'arcana', 'crit']
+        features: ['notes', 'map', 'world', 'wallet', 'inventory-qty', 'arcana', 'crit', 'session', 'favorites']
     });
 
     on(socket, 'get_meta', () => {
-        socket.emit('server_meta', { version: APP_VERSION, chars: CHARS, features: ['notes', 'map', 'world', 'wallet', 'inventory-qty', 'arcana', 'crit'] });
+        socket.emit('server_meta', { version: APP_VERSION, chars: CHARS, features: ['notes', 'map', 'world', 'wallet', 'inventory-qty', 'arcana', 'crit', 'session', 'favorites'] });
+    });
+
+    // Журнал правок — только администратору.
+    on(socket, 'get_activity', ({ password }) => {
+        if (!isAdminRequest(socket, password)) return;
+        socket.emit('activity_log', Array.isArray(allData.activity) ? allData.activity : []);
     });
 
     // Пароль администратора проверяет сервер, а не браузер:
@@ -507,30 +568,45 @@ io.on('connection', (socket) => {
         }
     });
 
-    on(socket, 'toggle_prepared', ({ charType, index }) => {
+    on(socket, 'toggle_prepared', ({ charType, index, password }) => {
         if (!validSpellIndex(charType, index)) return;
+        if (!canEditChar(socket, charType, password)) return;
         const spell = allData[charType].spells[index];
         spell.prepared = spell.prepared === 'Да' ? 'Нет' : 'Да';
         persist(socket);
         io.emit('update_data', allData);
     });
 
-    on(socket, 'update_mat_status', ({ charType, index, status }) => {
+    // Звёздочка «избранное» — личная отметка персонажа, как «подготовлено»:
+    // правит владелец (или админ).
+    on(socket, 'toggle_favorite', ({ charType, index, password }) => {
         if (!validSpellIndex(charType, index)) return;
+        if (!canEditChar(socket, charType, password)) return;
+        const spell = allData[charType].spells[index];
+        spell.favorite = !spell.favorite;
+        persist(socket);
+        io.emit('update_data', allData);
+    });
+
+    on(socket, 'update_mat_status', ({ charType, index, status, password }) => {
+        if (!validSpellIndex(charType, index)) return;
+        if (!canEditChar(socket, charType, password)) return;
         allData[charType].spells[index].mat_status = status;
         persist(socket);
         io.emit('update_data', allData);
     });
 
-    on(socket, 'update_material_owned', ({ charType, index, materialOwned }) => {
+    on(socket, 'update_material_owned', ({ charType, index, materialOwned, password }) => {
         if (!validSpellIndex(charType, index)) return;
+        if (!canEditChar(socket, charType, password)) return;
         allData[charType].spells[index].material_owned = materialOwned;
         persist(socket);
         io.emit('update_data', allData);
     });
 
-    on(socket, 'update_slots', ({ charType, slots }) => {
+    on(socket, 'update_slots', ({ charType, slots, password }) => {
         if (!isCharType(charType) || !slots || typeof slots !== 'object' || Array.isArray(slots)) return;
+        if (!canEditChar(socket, charType, password)) return;
         allData[charType].slots = slots;
         persist(socket);
         io.emit('update_data', allData);
@@ -544,15 +620,17 @@ io.on('connection', (socket) => {
         io.emit('update_data', allData);
     });
 
-    on(socket, 'update_arcana', ({ charType, arcana }) => {
+    on(socket, 'update_arcana', ({ charType, arcana, password }) => {
         if (!isCharType(charType) || !arcana || typeof arcana !== 'object' || Array.isArray(arcana)) return;
+        if (!canEditChar(socket, charType, password)) return;
         allData[charType].arcana = arcana;
         persist(socket);
         io.emit('update_data', allData);
     });
 
-    on(socket, 'update_sorcery_points', ({ charType, points }) => {
+    on(socket, 'update_sorcery_points', ({ charType, points, password }) => {
         if (!isCharType(charType)) return;
+        if (!canEditChar(socket, charType, password)) return;
         allData[charType].sorceryPoints = Number(points) || 0;
         persist(socket);
         io.emit('update_data', allData);
@@ -579,6 +657,8 @@ io.on('connection', (socket) => {
             const oldSpell = spells[index];
             spellData.prepared = spellData.prepared || oldSpell.prepared;
             spellData.mat_status = spellData.mat_status || oldSpell.mat_status;
+            // Форма редактирования звёздочку не знает — не теряем её при правке.
+            if (spellData.favorite === undefined) spellData.favorite = oldSpell.favorite;
             spells[index] = spellData;
         } else {
             const existingIndex = spells.findIndex(
@@ -591,6 +671,7 @@ io.on('connection', (socket) => {
             }
         }
 
+        logActivity(socket, password, 'сохранил(а) заклинание «' + name + '»');
         persist(socket, 'save_spell');
         io.emit('update_data', allData);
     });
@@ -598,7 +679,9 @@ io.on('connection', (socket) => {
     on(socket, 'delete_spell', ({ charType, index, password }) => {
         if (!requireAdmin(socket, password)) return;
         if (!validSpellIndex(charType, index)) return;
+        const removedSpell = allData[charType].spells[index];
         allData[charType].spells.splice(index, 1);
+        logActivity(socket, password, 'удалил(а) заклинание «' + ((removedSpell && removedSpell.name) || '') + '»');
         persist(socket, 'delete_spell');
         io.emit('update_data', allData);
     });
@@ -612,6 +695,7 @@ io.on('connection', (socket) => {
         const normalized = normInventory([item])[0];
         if (!normalized) return;
         allData[charType].inventory.push(normalized);
+        logActivity(socket, password, 'добавил(а) в рюкзак «' + normalized.name + '»');
         persist(socket, 'add_inventory_item');
         io.emit('update_data', allData);
     });
@@ -627,7 +711,9 @@ io.on('connection', (socket) => {
         if (typeof id === 'string' && id) idx = list.findIndex(i => i.id === id);
         else if (Number.isInteger(index) && list[index]) idx = index;
         if (idx === -1) return;
+        const removedItem = list[idx];
         list.splice(idx, 1);
+        logActivity(socket, password, 'убрал(а) из рюкзака «' + (removedItem.name || '') + '»');
         persist(socket, 'delete_inventory_item');
         io.emit('update_data', allData);
     });
@@ -661,6 +747,7 @@ io.on('connection', (socket) => {
             };
             notes.unshift(note);
             socket.emit('note_saved', { id: note.id, created: true });
+            logActivity(socket, password, 'создал(а) заметку «' + note.title + '»');
         }
         persist(socket);
         io.emit('update_data', allData);
@@ -675,7 +762,9 @@ io.on('connection', (socket) => {
         const notes = allData[charType].notes;
         const idx = notes.findIndex(n => n.id === id);
         if (idx === -1) return;
+        const removedNote = notes[idx];
         notes.splice(idx, 1);
+        logActivity(socket, password, 'удалил(а) заметку «' + (removedNote.title || 'Без названия') + '»');
         persist(socket);
         io.emit('update_data', allData);
     });
@@ -737,7 +826,49 @@ io.on('connection', (socket) => {
             return;
         }
         allData[charType].wallet = normWallet(wallet);
+        logActivity(socket, password, 'обновил(а) кошелёк');
         persist(socket, 'save_wallet');
+        io.emit('update_data', allData);
+    });
+
+    // Перевод золота другому персонажу. Право нужно только на свой кошелёк:
+    // получатель — любой персонаж партии.
+    on(socket, 'wallet_transfer', ({ from, to, amount, password }) => {
+        if (!isCharType(from) || !isCharType(to) || from === to) return;
+        if (!canEditChar(socket, from, password)) {
+            socket.emit('server_error', 'Нет прав на перевод с этого кошелька.');
+            return;
+        }
+        const gold = Math.trunc(Number(amount));
+        if (!Number.isFinite(gold) || gold <= 0) {
+            socket.emit('server_error', 'Сумма перевода должна быть больше нуля.');
+            return;
+        }
+        const src = allData[from].wallet;
+        const dst = allData[to].wallet;
+        if (!Array.isArray(src.accounts) || !src.accounts.length) {
+            socket.emit('server_error', 'У отправителя нет счёта, с которого переводить.');
+            return;
+        }
+        // Хватает ли на счету по курсу: 10 мм = 1 см, 10 см = 1 зм, 10 зм = 1 пм.
+        const needCopper = gold * 100;
+        const acc = src.accounts.find(a => copperValue(a.balances) >= needCopper);
+        if (!acc) {
+            socket.emit('server_error', 'Недостаточно золота на счетах для перевода.');
+            return;
+        }
+        if ((Number(acc.balances.gp) || 0) >= gold) {
+            // Золотых хватает — остальные монеты не трогаем.
+            acc.balances.gp = (Number(acc.balances.gp) || 0) - gold;
+        } else {
+            // Золотых мало, но с серебром и платиной по курсу набирается.
+            acc.balances = coinsFromCopper(copperValue(acc.balances) - needCopper);
+        }
+        if (!Array.isArray(dst.accounts) || !dst.accounts.length) dst.accounts = emptyWallet().accounts;
+        if (!dst.accounts[0].balances) dst.accounts[0].balances = emptyBalances();
+        dst.accounts[0].balances.gp = (Number(dst.accounts[0].balances.gp) || 0) + gold;
+        logActivity(socket, password, 'перевёл(а) ' + gold + ' зм → ' + (CHAR_TITLES[to] || to));
+        persist(socket, 'wallet_transfer');
         io.emit('update_data', allData);
     });
 
